@@ -2,7 +2,7 @@
 
 Gestão de alunos para personal trainer: perfis, IronPlan (treinos), NutriPlan (planos alimentares) e agenda.
 
-**Abrir o app:** https://yuritmz.github.io/growthhub/
+**Abrir o app:** https://yuritmz.github.io/GrowthHub/
 
 ## Instalar no iPhone
 1. Abra o endereço acima no **Safari**.
