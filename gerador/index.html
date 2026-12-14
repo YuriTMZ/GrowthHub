@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de carrosséis</title>
+<meta name="claude:search" content="Ferramenta para criar carrosséis de Instagram de um personal trainer no formato de bula de remédio. Você digita um tema, o Claude escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#141518);--ink:light-dark(#16181c,#eceee9);--mute:light-dark(#4d525a,#a8adb4);--line:light-dark(#c9ccc4,#33363c);--card:light-dark(#ffffff,#1d1f23);--tarja:#b3122e;--on:#ffffff;--focus:light-dark(#16181c,#f2f3ee);--warn:light-dark(#a3260f,#ff9b85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Archivo Narrow","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--tarja);color:#fff}
+input,textarea{caret-color:var(--tarja)}
+.band{padding-block:clamp(22px,3.4vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+p{margin:0;text-wrap:pretty}
+.tarja{background:var(--tarja);color:#fff;padding-block:18px 20px;transition:background .3s}
+.tarja .wrap{display:flex;gap:6px 24px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+h1{font:800 clamp(34px,5.6vw,60px)/1 "Schibsted Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+.tarja p{font-weight:600;font-size:17px;opacity:.92}
+h2{font:700 22px/1.2 "Archivo Narrow","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0;padding-bottom:8px;border-bottom:3px solid var(--ink)}
+.sec{border-bottom:1px solid var(--line)}
+.head{display:flex;gap:12px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:16px}
+.head h2{flex:1 1 280px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+form{display:grid;gap:10px;margin-top:16px;max-width:900px}
+.go{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.go label{flex:1 1 280px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>label{flex:1 1 180px}
+label{display:grid;gap:4px;font-size:15px;font-weight:600;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:500;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;line-height:1.4}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,.btn{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover:not(:disabled){background:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--ink);color:var(--bg)}
+button.pri:hover:not(:disabled){background:var(--ink);opacity:.88}
+button.ic{padding:0;width:44px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+details{font-size:16px}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:inline-flex;align-items:center}
+details .row{margin-top:6px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
+#msg{font-size:16px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#msg:empty{display:none}
+#msg.err{color:var(--warn)}
+#msg button{min-height:36px;font-size:15px}
+.lines{display:flex;gap:6px;flex-wrap:wrap}
+.lines button{padding:0 12px 0 0;overflow:hidden;font-weight:600;gap:10px}
+.lines button i{display:block;width:14px;align-self:stretch;background:var(--c)}
+.lines button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 8px 12px;margin-inline:-8px;scroll-padding-inline:8px;scrollbar-width:thin}
+.strip figure{flex:0 0 min(240px,62vw);margin:0;scroll-snap-align:start}
+.strip .sel-btn{display:block;width:100%;padding:0;border:0;background:none;min-height:0;border-radius:0}
+.strip img{width:100%;aspect-ratio:4/5;display:block;background:var(--card);box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 22px -10px rgba(0,0,0,.45)}
+.strip figure[aria-current=true] img{outline:4px solid var(--ink);outline-offset:3px}
+.strip figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:var(--mute)}
+.strip figcaption button{min-height:40px;font-size:15px;padding:0 12px}
+.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.dl .note{flex:1 1 260px}
+.note{font-size:15px;color:var(--mute)}
+.nav{display:flex;gap:6px}
+@media(pointer:coarse){.nav{display:none}}
+.wb{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr);gap:16px;align-items:start}
+#big{width:100%;aspect-ratio:4/5;display:block;background:var(--card);box-shadow:0 10px 22px -10px rgba(0,0,0,.45)}
+.fields{display:grid;gap:12px}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:end}
+.ctl label{flex:1 1 100%}
+.cnt{font-weight:600;font-size:14px;color:var(--mute);justify-self:end;margin-top:-6px}
+.cnt.over{color:var(--warn)}
+.help{font-size:14px;color:var(--mute);font-weight:500}
+.refbox{display:grid;gap:8px;border:1px solid var(--line);padding:12px;background:var(--bg)}
+.hits{display:grid;gap:8px}
+.hits button{justify-content:flex-start;text-align:left;font-weight:500;padding:10px 12px;line-height:1.3;min-height:0;display:block}
+.hits b{display:block;font-weight:700}
+.photo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.photo input{position:absolute;width:1px;height:1px;opacity:0}
+.brand{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#voz{min-height:120px}
+#leg{min-height:200px}
+.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;max-width:520px;background:var(--line)}
+.feed img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--card)}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:600px){.ctl label{flex:1 1 150px}}
+@media(min-width:900px){.wb{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:32px}#big{position:sticky;top:16px}.strip figure{flex-basis:210px}.brand{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.strip{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){.tarja{transition:none}}
+</style>
+</head>
+<body>
+<header class="tarja band">
+<div class="wrap">
+<h1>Gerador de carrosséis</h1>
+<p id="sub">Bula do treino</p>
+</div>
+</header>
+
+<section class="band sec" aria-labelledby="h1s">
+<div class="wrap">
+<h2 id="h1s">1. O que vamos postar?</h2>
+<form id="f">
+<div class="go">
+<label for="tema">Tema do carrossel<input id="tema" autocomplete="off" placeholder="Ex.: 5 erros no agachamento"></label>
+<button class="pri" id="gen" type="submit">Gerar com Claude</button>
+</div>
+<label class="chk" for="usePm"><input type="checkbox" id="usePm" checked>Buscar estudos reais no PubMed para cada slide</label>
+<details><summary>Mais opções de geração</summary>
+<div class="row">
+<label for="pub">Para quem<input id="pub" placeholder="Ex.: iniciantes na academia"></label>
+<label for="tom">Tom<select id="tom"><option>educativo e direto</option><option>quebrando mitos</option><option>motivacional</option><option>técnico, para quem já treina</option><option>leve e bem-humorado</option></select></label>
+<label for="n">Quantos slides gerar<select id="n"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option></select></label>
+</div>
+</details>
+<p id="msg" role="status"></p>
+</form>
+</div>
+</section>
+
+<section class="band sec" aria-labelledby="h2s">
+<div class="wrap">
+<div class="head">
+<h2 id="h2s">2. Seu carrossel</h2>
+<div class="tools"><div class="lines" id="lines" role="group" aria-label="Tarja: público do post"></div></div>
+</div>
+<div class="strip" id="strip" tabindex="0" aria-label="Slides do carrossel. Toque em um slide para editar."></div>
+<div class="dl">
+<button class="pri" id="all" type="button">Baixar todos</button>
+<p class="note" id="dlnote">Baixe em ordem e, no Instagram, selecione todos no formato retrato (4:5).</p>
+<div class="nav"><button class="ic" id="prev" type="button" aria-label="Slide anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="next" type="button" aria-label="Próximo slide"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</div>
+</div>
+</section>
+
+<section class="band sec" aria-labelledby="edh">
+<div class="wrap">
+<div class="head">
+<h2 id="edh">3. Editando o slide 1</h2>
+<div class="tools">
+<button id="undo" type="button">Desfazer</button>
+<button id="redo" type="button">Refazer</button>
+<label for="addt" class="help">Novo slide<select id="addt"></select></label>
+<button id="add" type="button">Adicionar</button>
+</div>
+</div>
+<p class="note" id="samp" style="margin-bottom:14px">Exemplo pronto para editar, com estudos reais do PubMed.</p>
+<div class="wb">
+<img id="big" alt="">
+<div class="fields" id="fields"></div>
+</div>
+</div>
+</section>
+
+<section class="band sec" aria-labelledby="h4s">
+<div class="wrap">
+<h2 id="h4s" style="margin-bottom:16px">4. Sua marca</h2>
+<div class="brand">
+<div class="fields">
+<label for="nome">Seu nome, como aparece nos posts<input id="nome" autocomplete="off" placeholder="Seu nome"></label>
+<label for="handle">Seu @ no Instagram<input id="handle" autocomplete="off" placeholder="@seuperfil"></label>
+</div>
+<div class="fields">
+<label for="voz">Seu jeito de escrever: cole 3 a 5 legendas antigas suas<textarea id="voz" placeholder="O Claude passa a escrever slides e legendas no seu tom."></textarea></label>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" aria-labelledby="h5s">
+<div class="wrap cols">
+<div>
+<div class="head"><h2 id="h5s">5. Legenda</h2><button id="copy" type="button">Copiar legenda</button></div>
+<textarea id="leg" aria-labelledby="h5s"></textarea>
+</div>
+<div>
+<h2 style="margin-bottom:14px">6. Como fica no seu perfil</h2>
+<div class="feed" id="feed" aria-label="Prévia da grade do perfil"></div>
+<p class="note" id="feednote" style="margin-top:8px"></p>
+</div>
+</div>
+</section>
+
+<script>
+{
+/* ---------- data ---------- */
+const LINES=[
+ {id:'hip',n:'Hipertrofia',c:'#b3122e'},
+ {id:'emag',n:'Emagrecimento e saúde',c:'#0d6e55'},
+ {id:'dor',n:'Dor e reabilitação',c:'#1d4fb0'},
+ {id:'perf',n:'Performance',c:'#b04f00'}
+];
+const TIPOS={capa:'Capa',item:'Seção',mito:'Mito × Verdade',certo:'Certo × Errado',dado:'Dado do estudo',ficha:'Ficha de treino',cta:'Final',refs:'Referências'};
+const LBL={
+ capa:{k:'Linha acima do título',h:'Título',b:'Subtítulo'},
+ item:{k:'Pergunta da seção',h:'Resposta curta',b:'Explicação'},
+ mito:{k:'Pergunta da seção',h:'Mito',b:'O que a evidência mostra'},
+ certo:{k:'Pergunta da seção',h:'Errado',b:'Certo'},
+ dado:{k:'Pergunta da seção',h:'Título',b:'Legenda do gráfico',d:'Dados (uma linha por barra: Rótulo: valor)'},
+ ficha:{k:'Pergunta da seção',h:'Título',b:'Observação',d:'Linhas da ficha (separe colunas com ;). A primeira linha é o cabeçalho.'},
+ cta:{k:'Pergunta final',h:'Título',b:'Texto'},
+ refs:{h:'Título'}
+};
+const LIM={capa:{k:28,h:48,b:90},item:{k:40,h:60,b:200},mito:{k:40,h:70,b:180},certo:{k:40,h:80,b:90},dado:{k:40,h:60,b:120,d:400},ficha:{k:40,h:50,b:90,d:500},cta:{k:40,h:45,b:120},refs:{h:30}};
+const SAMPLE={
+ tema:'',pub:'quem treina para ganhar massa',tom:'educativo e direto',n:'7',handle:'@seuperfil',nome:'Seu nome',linha:'hip',voz:'',covers:[],
+ slides:[
+  {t:'capa',k:'Hipertrofia',h:'O que realmente faz seu músculo crescer',b:'Bula do treino com 5 estudos revisados.'},
+  {t:'item',k:'Para que serve a carga?',h:'Tensão mecânica é o sinal principal',b:'Quando a fibra produz força sob carga, ela converte essa tensão em sinais químicos que aumentam a síntese de proteínas.',ref:'Gonzalez AM et al. Sports Med, 2016. doi:10.1007/s40279-015-0450-4',reft:'Intramuscular anabolic signaling and endocrine response following resistance exercise: implications for muscle hypertrophy.'},
+  {t:'item',k:'Até onde levar a série?',h:'Perto da falha cresce mais',b:'Em uma série de meta-regressões, o ganho de massa aumentou conforme as séries terminaram mais perto da falha. Na prática: pare com poucas repetições na reserva.',ref:'Robinson ZP et al. Sports Med, 2024. doi:10.1007/s40279-024-02069-2',reft:'Exploring the dose-response relationship between estimated resistance training proximity to failure, strength gain, and muscle hypertrophy: a series of meta-regressions.'},
+  {t:'mito',k:'Precisa ir até a falha total?',h:'Só cresce quem treina até não conseguir mais nenhuma repetição',b:'Uma meta-análise de 15 estudos não encontrou vantagem clara da falha total sobre parar um pouco antes dela.',ref:'Refalo MC et al. Sports Med, 2023. doi:10.1007/s40279-022-01784-y',reft:'Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy: a systematic review with meta-analysis.'},
+  {t:'item',k:'Precisa de carga pesada?',h:'Carga leve também constrói músculo',b:'Em 21 estudos, cargas leves (até 60% de 1RM) e pesadas deram ganho de massa parecido quando as séries iam até a falha. Para força máxima, a carga pesada vence.',ref:'Schoenfeld BJ et al. J Strength Cond Res, 2017. doi:10.1519/JSC.0000000000002200',reft:'Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis.'},
+  {t:'certo',k:'Como usar a amplitude?',h:'Cortar a parte de baixo do movimento para pegar mais carga',b:'Carregar o músculo na posição alongada',ref:'Wolf M et al. PeerJ, 2025. doi:10.7717/peerj.18904',reft:'Lengthened partial repetitions elicit similar muscular adaptations as full range of motion repetitions during resistance training in trained individuals.'},
+  {t:'ficha',k:'Como fica no treino?',h:'Exemplo de posologia: braços',d:'Exercício; Séries; Reps; Reserva\nRosca inclinada; 3; 8 a 12; 1 a 2\nTríceps acima da cabeça; 3; 10 a 15; 1 a 2\nRosca martelo; 2; 10 a 12; 1 a 2',b:'Exemplo para quem já treina. A dose certa depende da sua avaliação.'},
+  {t:'cta',k:'O que fazer agora?',h:'Salve e use no próximo treino',b:'Mande para quem ainda treina só atrás do pump.'},
+  {t:'refs',h:'Referências'}
+ ],
+ leg:'O pump é gostoso, mas não é ele que faz o músculo crescer.\n\nNesta bula do treino, cada orientação vem com o estudo que a sustenta: tensão mecânica, proximidade da falha, carga e amplitude.\n\nQual destes pontos você ainda não aplica no seu treino?\n\n#hipertrofia #musculacao #personaltrainer #treinobaseadoemevidencia #ciencianotreino'
+};
+const EXAMPLES=[
+ {linha:'emag',h:'Déficit calórico sem passar fome'},
+ {linha:'dor',h:'Dor no joelho no agachamento: o que fazer'},
+ {linha:'perf',h:'Força para correr mais rápido'},
+ {linha:'hip',h:'Quantas séries por semana?'},
+ {linha:'emag',h:'Proteína: quanto você precisa'},
+ {linha:'dor',h:'Lombar: treinar ou descansar?'},
+ {linha:'perf',h:'Aquecimento que funciona'},
+ {linha:'hip',h:'Descanso entre séries importa?'}
+];
+const KEY='carrossel-v1';
+const $=id=>document.getElementById(id);
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.slides)||!S.slides.length||!S.bula)S=Object.assign(structuredClone(SAMPLE),{bula:1});
+let sel=0,dl=null,resume=0,dlBusy=false,ask=null,pm=null;
+const hist=[],fut=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=structuredClone(S);c.slides.forEach(s=>delete s.img);localStorage.setItem(KEY,JSON.stringify(c))}catch(e2){}}}
+function syncUR(){$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
+function snap(){const j=JSON.stringify(S);if(hist[hist.length-1]!==j){hist.push(j);if(hist.length>60)hist.shift()}fut.length=0;syncUR()}
+const line=(id)=>LINES.find(l=>l.id===(id||S.linha))||LINES[0];
+const isSample=()=>JSON.stringify(S.slides)===JSON.stringify(SAMPLE.slides);
+
+/* ---------- canvas: bula do treino ---------- */
+const W=1080,H=1350,PAD=88,TF='"Schibsted Grotesk", system-ui, sans-serif',BF='"Archivo Narrow", "Arial Narrow", sans-serif';
+const PAPER='#f6f7f3',INK='#16181c',GREY='#4a4f57',FOOT=1188;
+const ctx0=document.createElement('canvas').getContext('2d');
+function lines(ctx,text,maxW){
+ const out=[];
+ for(const para of String(text||'').split('\n')){
+  const ws=para.split(/\s+/).filter(Boolean);let cur='';
+  if(!ws.length){out.push('');continue}
+  for(const w of ws){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width<=maxW||!cur)cur=t;else{out.push(cur);cur=w}}
+  out.push(cur);
+ }
+ return out;
+}
+function blk(ctx,text,f,wt,s,lh,maxW=W-PAD*2){ctx.font=`${wt} ${s}px ${f}`;const ls=lines(ctx,text,maxW);return{s,ls,h:ls.length*s*lh,lh,wt,f}}
+function fit(ctx,text,f,wt,start,min,maxH,lh,maxW){let b;for(let s=start;s>=min;s-=2){b=blk(ctx,text,f,wt,s,lh,maxW);if(b.h<=maxH)return b}return b||blk(ctx,text,f,wt,min,lh,maxW)}
+function put(ctx,b,y,color,x=PAD,strike){ctx.font=`${b.wt} ${b.s}px ${b.f}`;ctx.fillStyle=color;ctx.textBaseline='top';b.ls.forEach((l,i)=>{const ly=y+i*b.s*b.lh;ctx.fillText(l,x,ly);if(strike){ctx.fillRect(x,ly+b.s*.52,ctx.measureText(l).width,Math.max(4,b.s*.07))}});return y+b.h}
+function alpha(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function txt(ctx,t,x,y,font,color,align='left',base='alphabetic'){ctx.font=font;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline=base;ctx.fillText(t,x,y);ctx.textAlign='left'}
+function clipTxt(ctx,t,maxW){t=String(t||'');if(ctx.measureText(t).width<=maxW)return t;while(t.length>1&&ctx.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
+function paper(ctx){
+ ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);
+ for(const x of[W/3,W*2/3]){const g=ctx.createLinearGradient(x-10,0,x+10,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.045)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x-10,0,20,H)}
+ const g=ctx.createLinearGradient(0,H/2-10,0,H/2+10);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.04)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,H/2-10,W,20);
+}
+function secNo(i){let n=0;for(let j=0;j<=i;j++){const t=S.slides[j].t;if(t!=='capa'&&t!=='refs')n++}return n}
+function refsAll(){const seen=new Set(),out=[];for(const s of S.slides){if(s.ref&&!seen.has(s.ref)){seen.add(s.ref);out.push(s)}}return out}
+function icon(ctx,x,y,r,ok,col){ctx.lineWidth=r*.2;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();if(ok){ctx.moveTo(x-r*.45,y);ctx.lineTo(x-r*.1,y+r*.38);ctx.lineTo(x+r*.5,y-r*.35)}else{ctx.moveTo(x-r*.38,y-r*.38);ctx.lineTo(x+r*.38,y+r*.38);ctx.moveTo(x+r*.38,y-r*.38);ctx.lineTo(x-r*.38,y+r*.38)}ctx.lineCap='round';ctx.stroke()}
+const imgs={};
+function imgFor(src){if(!src)return null;let im=imgs[src];if(!im){im=imgs[src]=new Image();im.onload=()=>paintAll();im.src=src}return im.complete&&im.naturalWidth?im:null}
+function photo(ctx,src,x,y,w,h,col){
+ const im=imgFor(src);if(!im)return;
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;
+ ctx.filter='grayscale(1) contrast(1.08)';ctx.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.filter='none';
+ ctx.globalCompositeOperation='multiply';ctx.fillStyle=alpha(col,.42);ctx.fillRect(x,y,w,h);ctx.globalCompositeOperation='source-over';
+ ctx.restore();
+ ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+ txt(ctx,'Imagem ilustrativa',x+w-14,y+h-14,`500 22px ${BF}`,'#ffffff','right');
+}
+function head(ctx,s,i,n,L){
+ ctx.fillStyle=L.c;ctx.fillRect(0,0,W,76);
+ txt(ctx,L.n.toUpperCase(),PAD,50,`700 28px ${BF}`,'#ffffff');
+ txt(ctx,`${i+1} de ${n}`,W-PAD,50,`600 28px ${BF}`,'#ffffff','right');
+ ctx.font=`700 32px ${TF}`;txt(ctx,clipTxt(ctx,S.nome||'',560),PAD,138,`700 32px ${TF}`,INK);
+ ctx.font=`500 30px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',360),W-PAD,138,`500 30px ${BF}`,GREY,'right');
+ ctx.fillStyle=INK;ctx.fillRect(PAD,164,W-2*PAD,2);
+ let y=206;
+ if(s.t!=='refs'){
+  const q=`${secNo(i)}. ${(s.k||TIPOS[s.t]).toUpperCase()}`;
+  const b=fit(ctx,q,BF,700,38,28,92,1.18);y=put(ctx,b,y,INK);
+ }else{y=put(ctx,blk(ctx,(s.h||'Referências').toUpperCase(),BF,700,38,1.18),y,INK)}
+ y+=14;ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,5);
+ return y+40;
+}
+function foot(ctx,s,L){
+ if(!s.ref)return;
+ ctx.fillStyle=alpha(INK,.35);ctx.fillRect(PAD,FOOT,W-2*PAD,1.5);
+ txt(ctx,'Ref.',PAD,FOOT+48,`700 26px ${BF}`,L.c);
+ const b=fit(ctx,s.ref,BF,500,26,20,100,1.3,W-2*PAD-70);put(ctx,b,FOOT+26,GREY,PAD+64);
+}
+function bottomFor(s){return s.ref?FOOT-36:H-80}
+let L={ts:92};
+function scale(){
+ const items=S.slides.filter(s=>s.t==='item');let ts=92;
+ for(;ts>56;ts-=4){if(items.every(s=>blk(ctx0,s.h,TF,800,ts,1.02).h<=330))break}
+ return{ts};
+}
+function draw(cv,s,i,n){
+ const ctx=cv.getContext('2d');cv.width=W;cv.height=H;const Ln=line();
+ ctx.textAlign='left';paper(ctx);
+ if(s.t==='capa'){
+  txt(ctx,clipTxt((ctx.font=`700 34px ${TF}`,ctx),S.nome||'',600),PAD,118,`700 34px ${TF}`,INK);
+  ctx.font=`500 30px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',340),W-PAD,118,`500 30px ${BF}`,GREY,'right');
+  ctx.fillStyle=INK;ctx.fillRect(PAD,146,W-2*PAD,2);
+  let y=200;
+  if(s.k){txt(ctx,s.k,PAD,y,`700 38px ${BF}`,Ln.c,'left','top');y+=64}
+  const t=fit(ctx,s.h,TF,800,150,78,s.img?330:470,.98);
+  y=put(ctx,t,y,INK)+28;
+  const b=fit(ctx,s.b,BF,500,48,34,120,1.25);y=put(ctx,b,y,GREY)+36;
+  const boxB=1010;
+  if(s.img&&boxB-y>160){photo(ctx,s.img,PAD,y,W-2*PAD,boxB-y-24,Ln.c)}
+  else{
+   const refs=refsAll().length,cnt=S.slides.length;
+   const bx=PAD,by=Math.max(y,boxB-150),bw=520,bh=120;
+   ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(bx,by,bw,bh);
+   txt(ctx,'COMPOSIÇÃO',bx+24,by+42,`700 26px ${BF}`,INK);
+   txt(ctx,`${cnt} slides${refs?` · ${refs} ${refs>1?'estudos citados':'estudo citado'}`:''}`,bx+24,by+88,`500 32px ${BF}`,GREY);
+  }
+  ctx.fillStyle=Ln.c;ctx.fillRect(0,1040,W,112);
+  txt(ctx,Ln.n.toUpperCase(),PAD,1110,`700 44px ${BF}`,'#ffffff');
+  txt(ctx,'Arraste para ler',W-PAD,1108,`600 32px ${BF}`,'#ffffff','right');
+  txt(ctx,'Conteúdo educativo baseado em evidência.',PAD,1214,`500 28px ${BF}`,GREY);
+  txt(ctx,'Não substitui avaliação individual.',PAD,1252,`500 28px ${BF}`,GREY);
+  const hs=hash(s.h);let bx=W-PAD-230;ctx.fillStyle=INK;
+  for(let k=0;k<46&&bx<W-PAD;k++){const w=1+((hs>>>(k%28))&3);ctx.fillRect(bx,1196,w*2,80);bx+=w*2+3+((hs>>>(k%25))&1)*3}
+  txt(ctx,`${i+1} de ${n}`,W-PAD,1318,`600 24px ${BF}`,GREY,'right');
+  return;
+ }
+ let y=head(ctx,s,i,n,Ln);const bot=bottomFor(s);
+ if(s.t==='item'){
+  y=put(ctx,blk(ctx,s.h,TF,800,L.ts,1.02),y,INK)+32;
+  put(ctx,fit(ctx,s.b,BF,500,48,32,Math.max(80,bot-y),1.32),y,INK);
+ }else if(s.t==='mito'){
+  txt(ctx,'Mito',PAD,y,`700 36px ${BF}`,Ln.c,'left','top');y+=58;
+  const m=fit(ctx,s.h,TF,700,68,44,300,1.08);ctx.save();y=put(ctx,m,y,alpha(INK,.55),PAD,true);ctx.restore();
+  y+=48;txt(ctx,'O que a evidência mostra',PAD,y,`700 36px ${BF}`,Ln.c,'left','top');y+=60;
+  put(ctx,fit(ctx,s.b,TF,700,58,34,Math.max(80,bot-y),1.15),y,INK);
+ }else if(s.t==='certo'){
+  const half=(bot-y-30)/2;
+  for(const [ok,text,lab] of[[false,s.h,'Errado'],[true,s.b,'Certo']]){
+   icon(ctx,PAD+34,y+34,30,ok,ok?INK:Ln.c);
+   txt(ctx,lab,PAD+92,y+8,`700 38px ${BF}`,ok?INK:Ln.c,'left','top');
+   put(ctx,fit(ctx,text,TF,800,72,40,half-90,1.05,W-2*PAD-92),y+66,ok?INK:alpha(INK,.6),PAD+92);
+   y+=half+30;
+   if(!ok){ctx.fillStyle=alpha(INK,.25);ctx.fillRect(PAD,y-28,W-2*PAD,2)}
+  }
+ }else if(s.t==='dado'){
+  y=put(ctx,fit(ctx,s.h,TF,800,78,52,200,1.04),y,INK)+36;
+  const rows=String(s.d||'').split('\n').map(l=>{const m=l.split(':');const v=parseFloat(String(m.slice(1).join(':')).replace(',','.'));return{l:m[0].trim(),v,raw:m.slice(1).join(':').trim()}}).filter(r=>r.l&&isFinite(r.v)).slice(0,6);
+  const cap=s.b?fit(ctx,s.b,BF,500,36,26,110,1.28):null;const chartB=bot-(cap?cap.h+28:0);
+  if(rows.length){
+   const mx=Math.max(...rows.map(r=>r.v))||1,rh=Math.min(130,(chartB-y)/rows.length);
+   rows.forEach((r,k)=>{const ry=y+k*rh;txt(ctx,clipTxt((ctx.font=`600 32px ${BF}`,ctx),r.l,W-2*PAD),PAD,ry,`600 32px ${BF}`,INK,'left','top');
+    const bw=(W-2*PAD-200)*Math.max(0,r.v)/mx;ctx.fillStyle=r.v===mx?Ln.c:alpha(INK,.75);ctx.fillRect(PAD,ry+42,Math.max(6,bw),rh*.38);
+    txt(ctx,r.raw,PAD+bw+16,ry+42+rh*.19,`700 34px ${BF}`,INK,'left','middle')});
+  }else txt(ctx,'Escreva os dados do estudo, uma linha por barra.',PAD,y,`500 32px ${BF}`,GREY,'left','top');
+  if(cap)put(ctx,cap,chartB+28,GREY);
+ }else if(s.t==='ficha'){
+  y=put(ctx,fit(ctx,s.h,TF,800,72,48,170,1.04),y,INK)+30;
+  const rows=String(s.d||'').split('\n').map(l=>l.split(/[;|]/).map(c=>c.trim())).filter(r=>r.some(Boolean)).slice(0,8);
+  const cap=s.b?fit(ctx,s.b,BF,500,32,24,90,1.28):null;const tb=bot-(cap?cap.h+24:0);
+  if(rows.length){
+   const nc=Math.max(...rows.map(r=>r.length)),first=W-2*PAD-(nc-1)*150,rh=Math.min(96,(tb-y)/rows.length);
+   rows.forEach((r,k)=>{const ry=y+k*rh;
+    if(k===0){ctx.fillStyle=INK;ctx.fillRect(PAD,ry,W-2*PAD,rh)}else if(k%2===0){ctx.fillStyle=alpha(Ln.c,.08);ctx.fillRect(PAD,ry,W-2*PAD,rh)}
+    for(let c=0;c<nc;c++){const x=c===0?PAD+18:PAD+first+(c-1)*150+12;ctx.font=`${k?600:700} ${k?32:28}px ${BF}`;txt(ctx,clipTxt(ctx,(r[c]||'')+(k===0?'':''),c===0?first-30:138),x,ry+rh/2,ctx.font,k?INK:'#ffffff','left','middle')}
+    ctx.fillStyle=alpha(INK,.3);ctx.fillRect(PAD,ry+rh-1,W-2*PAD,1)});
+  }
+  if(cap)put(ctx,cap,tb+24,GREY);
+ }else if(s.t==='cta'){
+  y=put(ctx,fit(ctx,s.h,TF,800,104,60,300,1.0),y,INK)+30;
+  const bx=PAD,bh=250,by=bot-bh;
+  put(ctx,fit(ctx,s.b,BF,500,48,32,Math.max(70,by-40-y),1.3),y,INK);
+  ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(bx,by,W-2*PAD,bh);
+  txt(ctx,'DIZERES LEGAIS',bx+28,by+48,`700 26px ${BF}`,Ln.c);
+  ctx.font=`800 52px ${TF}`;txt(ctx,clipTxt(ctx,S.nome||'',W-2*PAD-56),bx+28,by+112,`800 52px ${TF}`,INK);
+  ctx.font=`600 36px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',W-2*PAD-56),bx+28,by+164,`600 36px ${BF}`,INK);
+  txt(ctx,'Conteúdo educativo. Não substitui avaliação individual.',bx+28,by+216,`500 26px ${BF}`,GREY);
+ }else if(s.t==='refs'){
+  const rs=refsAll();
+  if(!rs.length){txt(ctx,'Nenhuma referência nos slides ainda.',PAD,y,`500 34px ${BF}`,GREY,'left','top');return}
+  const text=rs.map((r,k)=>`${k+1}. ${r.ref.replace(/\. doi:/,'.\ndoi:')}${r.reft?`\n${r.reft}`:''}`).join('\n\n');
+  let fs=32;for(;fs>18;fs-=1){if(blk(ctx,text,BF,500,fs,1.28).h<=H-60-y)break}
+  rs.forEach((r,k)=>{y=put(ctx,blk(ctx,`${k+1}. ${r.ref.replace(/\. doi:/,'.  doi:')}`,BF,700,fs,1.28),y,INK);if(r.reft)y=put(ctx,blk(ctx,r.reft,BF,500,fs,1.28),y,GREY);y+=fs*.9});
+  return;
+ }
+ foot(ctx,s,Ln);
+}
+
+/* ---------- images ---------- */
+const urls=[],ver=[];
+const work=document.createElement('canvas');
+function paint(i){
+ return new Promise(res=>{
+  const s=S.slides[i];if(!s)return res();
+  const v=ver[i]=(ver[i]||0)+1;
+  draw(work,s,i,S.slides.length);
+  work.toBlob(b=>{
+   if(!b||v!==ver[i])return res();
+   if(urls[i])URL.revokeObjectURL(urls[i]);
+   urls[i]=URL.createObjectURL(b);
+   const f=$('strip').children[i];if(f)f.querySelector('img').src=urls[i];
+   if(i===sel)$('big').src=urls[i];
+   if(i===0)feed();
+   res();
+  },'image/png');
+ });
+}
+let lkey='',ft=0;
+function paintAll(){L=scale();lkey=JSON.stringify(L);urls.length=Math.min(urls.length,S.slides.length);S.slides.forEach((_,i)=>paint(i))}
+function paintEdited(i){
+ const nl=scale(),nk=JSON.stringify(nl);
+ if(nk!==lkey){L=nl;lkey=nk;S.slides.forEach((s,j)=>{if(s.t==='item'||j===i)paint(j)})}
+ else paint(i);
+ S.slides.forEach((s,j)=>{if(j!==i&&(s.t==='refs'||s.t==='capa'))paint(j)});
+}
+/* feed preview */
+const exUrls=[];let exKey='';
+function exCover(e){const cv=document.createElement('canvas');const keep=S.linha;S.linha=e.linha;draw(cv,{t:'capa',k:line(e.linha).n,h:e.h,b:'Bula do treino com estudos revisados.'},0,8);S.linha=keep;const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
+function feed(){
+ clearTimeout(ft);ft=setTimeout(()=>{
+  const k=S.nome+'|'+S.handle;
+  if(k!==exKey){exKey=k;exUrls.length=0;EXAMPLES.forEach(e=>exUrls.push(exCover(e)))}
+  const past=(S.covers||[]).slice(0,8);
+  const tiles=[urls[0]||'',...past,...exUrls].slice(0,9);
+  $('feed').innerHTML=tiles.map((u,i)=>`<img alt="${i?'Post anterior':'Este carrossel'}"${u?` src="${u}"`:''}>`).join('');
+  const nEx=Math.max(0,8-past.length);
+  $('feednote').textContent=nEx?`O primeiro é este carrossel. ${nEx===8?'Os outros são capas de exemplo':`${nEx} capas são de exemplo`}, para você ver o conjunto.`:'O primeiro é este carrossel; os outros são os seus anteriores.';
+ },250);
+}
+
+/* ---------- page ---------- */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+function alt(s,i){return`Slide ${i+1}: ${s.h||TIPOS[s.t]}`}
+function theme(){const L=line();document.documentElement.style.setProperty('--tarja',L.c);$('sub').textContent=`Bula do treino${S.nome?` · ${S.nome}`:''}`}
+function renderLines(){$('lines').innerHTML=LINES.map(l=>`<button type="button" data-l="${l.id}" aria-pressed="${l.id===line().id}"><i style="--c:${l.c}"></i>${l.n}</button>`).join('');theme()}
+function renderStrip(){
+ $('strip').innerHTML=S.slides.map((s,i)=>`<figure data-i="${i}" aria-current="${i===sel}"><button type="button" class="sel-btn" data-sel="${i}" aria-label="Editar ${esc(alt(s,i))}"><img alt="${esc(alt(s,i))}"${urls[i]?` src="${urls[i]}"`:''}></button><figcaption><span>${i+1} · ${TIPOS[s.t]||''}</span><button type="button" data-dl="${i}">Baixar</button></figcaption></figure>`).join('');
+ $('all').textContent=`Baixar os ${S.slides.length} slides`;resume=0;
+}
+function markSel(){
+ for(const f of $('strip').children)f.setAttribute('aria-current',String(+f.dataset.i===sel));
+ $('big').src=urls[sel]||'';$('big').alt=alt(S.slides[sel],sel);
+ $('edh').textContent=`3. Editando o slide ${sel+1} de ${S.slides.length}`;
+}
+function cntTxt(f,s){const n=(s[f]||'').length,m=(LIM[s.t]||{})[f]||999;return{c:'cnt'+(n>m?' over':''),t:n>m?`${n}/${m} · longo, o texto vai diminuir`:`${n}/${m}`}}
+function fld(f,s,rows){const lab=LBL[s.t][f];if(!lab)return'';const c=cntTxt(f,s);const tag=rows?`<textarea id="f-${f}" data-f="${f}" rows="${rows}">${esc(s[f])}</textarea>`:`<input id="f-${f}" data-f="${f}" value="${esc(s[f])}">`;return`<label for="f-${f}">${lab}${tag}</label><span class="${c.c}" id="c-${f}">${c.t}</span>`}
+function renderFields(){
+ const s=S.slides[sel],n=S.slides.length;
+ let h=`<div class="ctl">
+<label for="f-t">Tipo<select id="f-t" data-f="t">${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===s.t?' selected':''}>${v}</option>`).join('')}</select></label>
+<button class="ic" type="button" data-a="left" aria-label="Mover para a esquerda"${sel?'':' disabled'}>${ic('left')}</button>
+<button class="ic" type="button" data-a="right" aria-label="Mover para a direita"${sel<n-1?'':' disabled'}>${ic('right')}</button>
+<button class="ic" type="button" data-a="dup" aria-label="Duplicar slide">${ic('dup')}</button>
+<button class="ic" type="button" data-a="del" aria-label="Apagar slide"${n>1?'':' disabled'}>${ic('del')}</button>
+</div>`;
+ if(s.t==='refs'){h+=fld('h',s)+`<p class="help">Este slide lista sozinho todas as referências dos outros slides.</p>`}
+ else{
+  h+=fld('k',s)+fld('h',s,2)+(LBL[s.t].d?`<label for="f-d">${LBL[s.t].d}<textarea id="f-d" data-f="d" rows="5">${esc(s.d)}</textarea></label>`:'')+fld('b',s,s.t==='certo'?2:4);
+  if(s.t==='capa')h+=`<div class="photo"><label class="btn" for="f-img">${s.img?'Trocar foto':'Pôr uma foto sua'}</label><input type="file" id="f-img" accept="image/*">${s.img?'<button type="button" data-a="noimg">Tirar foto</button>':''}<span class="help">Fica em preto e branco com a cor da tarja.</span></div>`;
+  if(s.t!=='capa'&&s.t!=='cta'){
+   h+=`<div class="refbox"><label for="f-ref">Referência do estudo<textarea id="f-ref" data-f="ref" rows="2" placeholder="Sobrenome XX et al. Revista, ano. doi:...">${esc(s.ref)}</textarea></label>
+<div class="row"><button type="button" data-a="pm" id="pmbtn"${pm?'':' disabled'}>Buscar no PubMed</button>${s.ref?'<button type="button" data-a="noref">Tirar referência</button>':''}</div>
+<p class="help" id="pmnote">${pm?'Busca estudos sobre o texto deste slide. Confira se o estudo sustenta o que está escrito.':'A busca no PubMed só funciona dentro do claude.ai, com o conector PubMed ligado.'}</p><div class="hits" id="hits"></div></div>`;
+  }
+ }
+ $('fields').innerHTML=h;markSel();
+}
+function renderAddT(){$('addt').innerHTML=Object.entries(TIPOS).filter(([k])=>k!=='capa').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+function renderForm(){for(const id of['tema','pub','tom','n','handle','nome','voz','leg'])$(id).value=S[id==='leg'?'leg':id]||'';if(!S.n)$('n').value='7'}
+function full(){sel=Math.max(0,Math.min(sel,S.slides.length-1));renderLines();renderStrip();renderFields();paintAll();$('samp').hidden=!isSample();save()}
+let rt=0;function later(fn){clearTimeout(rt);rt=setTimeout(()=>{fn();save()},200)}
+
+/* select */
+function select(i,scroll){sel=Math.max(0,Math.min(i,S.slides.length-1));renderFields();if(scroll){const f=$('strip').children[sel];if(f)f.scrollIntoView({block:'nearest',inline:'nearest'})}}
+$('strip').addEventListener('click',e=>{
+ const d=e.target.closest('button[data-dl]');if(d){saveOne(+d.dataset.dl);return}
+ const b=e.target.closest('button[data-sel]');if(b){select(+b.dataset.sel);if(matchMedia('(max-width:899px)').matches)$('edh').scrollIntoView({block:'start'})}
+});
+$('strip').addEventListener('keydown',e=>{if(e.target.closest('button[data-dl]'))return;if(e.key==='ArrowRight'){e.preventDefault();select(sel+1,true)}if(e.key==='ArrowLeft'){e.preventDefault();select(sel-1,true)}});
+function step(d){const st=$('strip');const w=st.firstElementChild?st.firstElementChild.getBoundingClientRect().width+14:260;st.scrollBy({left:d*w})}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+
+/* editing */
+let armed=true;
+$('fields').addEventListener('focusin',()=>{armed=true});
+$('fields').addEventListener('input',e=>{
+ const f=e.target.dataset.f;if(!f)return;
+ if(armed){snap();armed=false}
+ const s=S.slides[sel];s[f]=e.target.value;$('samp').hidden=true;
+ if(f==='t'){renderStrip();renderFields();paintAll();save();return}
+ const c=$('c-'+f);if(c){const r=cntTxt(f,s);c.className=r.c;c.textContent=r.t}
+ if(f==='ref'&&!s.ref)delete s.reft;
+ if(f==='h'){const im=$('strip').children[sel]?.querySelector('img');if(im)im.alt=alt(s,sel)}
+ later(()=>paintEdited(sel));
+});
+$('fields').addEventListener('change',async e=>{
+ if(e.target.id!=='f-img'||!e.target.files[0])return;
+ try{
+  const bm=await createImageBitmap(e.target.files[0]);const sc=Math.min(1,1200/Math.max(bm.width,bm.height));
+  const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  snap();S.slides[sel].img=c.toDataURL('image/jpeg',.82);renderFields();paintAll();save();
+ }catch(err){$('fields').querySelector('.photo .help').textContent='Não consegui abrir esta imagem. Tente uma foto em JPG ou PNG.'}
+});
+$('fields').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=sel,A=S.slides;
+ if(a==='pm'){pubmed(A[i]);return}
+ if(a==='pick'){snap();A[i].ref=b.dataset.ref;A[i].reft=b.dataset.title;renderFields();paintEdited(i);save();return}
+ snap();
+ if(a==='noimg')delete A[i].img;
+ if(a==='noref'){delete A[i].ref;delete A[i].reft}
+ if(a==='del'){A.splice(i,1);sel=Math.min(i,A.length-1)}
+ if(a==='left'&&i>0){[A[i-1],A[i]]=[A[i],A[i-1]];sel=i-1}
+ if(a==='right'&&i<A.length-1){[A[i+1],A[i]]=[A[i],A[i+1]];sel=i+1}
+ if(a==='dup'){A.splice(i+1,0,structuredClone(A[i]));sel=i+1}
+ full();
+ const nb=$('fields').querySelector(`[data-a="${a}"]:not(:disabled)`);if(nb)nb.focus();
+});
+$('add').onclick=()=>{snap();const A=S.slides,t=$('addt').value;let pos=A.length;while(pos>1&&(A[pos-1].t==='refs'||A[pos-1].t==='cta')&&t!=='refs')pos--;
+ const base={item:{k:'Nova pergunta?',h:'Resposta curta',b:'Explicação.'},mito:{k:'É verdade?',h:'O mito aqui',b:'O que a evidência mostra.'},certo:{k:'Como fazer?',h:'O jeito errado',b:'O jeito certo'},dado:{k:'O que o estudo mediu?',h:'Título do gráfico',d:'Grupo A: 10\nGrupo B: 14',b:'Escreva de onde vêm os números.'},ficha:{k:'Como fica no treino?',h:'Exemplo de posologia',d:'Exercício; Séries; Reps; Reserva\nExercício 1; 3; 8 a 12; 1 a 2',b:''},cta:{k:'O que fazer agora?',h:'Salve este post',b:'Mande para quem precisa ver.'},refs:{h:'Referências'}}[t]||{};
+ A.splice(pos,0,Object.assign({t},base));sel=pos;full();const f=$('f-h');if(f){f.focus();f.select()}};
+function restore(from,to){const p=from.pop();if(!p)return;to.push(JSON.stringify(S));S=JSON.parse(p);armed=true;renderForm();full();syncUR()}
+$('undo').onclick=()=>restore(hist,fut);$('redo').onclick=()=>restore(fut,hist);syncUR();
+$('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.dataset.l===S.linha)return;snap();S.linha=b.dataset.l;renderLines();paintAll();save()});
+for(const id of['tema','pub','tom','n','voz'])$(id).addEventListener('input',()=>{S[id]=$(id).value;save()});
+for(const id of['nome','handle']){$(id).addEventListener('focus',()=>{armed=true});$(id).addEventListener('input',()=>{if(armed){snap();armed=false}S[id]=$(id).value;theme();later(()=>{paintAll();feed()})})}
+$('leg').addEventListener('input',()=>{S.leg=$('leg').value;save()});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('leg').value);$('copy').textContent='Legenda copiada';setTimeout(()=>$('copy').textContent='Copiar legenda',1800)}catch(e){$('leg').select();$('copy').textContent='Selecionada: copie com o teclado'}};
+
+/* downloads */
+const note=t=>{$('dlnote').textContent=t};
+function blobOf(i){return new Promise(r=>{const cv=document.createElement('canvas');draw(cv,S.slides[i],i,S.slides.length);cv.toBlob(r,'image/png')})}
+const slug=()=>(S.tema||S.slides[0]?.h||'carrossel').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'carrossel';
+async function saveOne(i){if(!dl){note('Para salvar aqui, toque e segure a imagem (ou clique com o botão direito) e escolha salvar.');return false}try{await dl.save({filename:`${slug()}-${String(i+1).padStart(2,'0')}.png`,data:await blobOf(i)});return true}catch(e){return false}}
+$('all').onclick=async()=>{
+ if(dlBusy)return;if(!dl){note('Para salvar aqui, toque e segure cada imagem (ou clique com o botão direito) e escolha salvar.');return}
+ dlBusy=true;const n=S.slides.length,b=$('all');
+ for(let i=resume;i<n;i++){b.textContent=`Baixando ${i+1} de ${n}…`;if(!await saveOne(i)){resume=i;dlBusy=false;b.textContent=`Continuar do slide ${i+1}`;note(`O slide ${i+1} não foi salvo (cancelado ou bloqueado). Toque em continuar para tentar de novo a partir dele.`);return}}
+ resume=0;dlBusy=false;b.textContent=`Baixar os ${n} slides`;note(`${n} imagens salvas. No Instagram, selecione todas em ordem no formato retrato (4:5).`);
+};
+
+/* PubMed */
+function unwrap(x){if(x==null)return x;if(typeof x==='string'){try{return JSON.parse(x)}catch(e){return x}}if(x.payload!==undefined)return unwrap(x.payload);if(Array.isArray(x.content)&&x.content[0]&&typeof x.content[0].text==='string')return unwrap(x.content[0].text);if(x.structuredContent)return x.structuredContent;return x}
+async function pmCall(tool,input){
+ if(typeof pm.server==='function'){const sv=await pm.server('PubMed');if(sv&&typeof sv[tool]==='function')return unwrap(await sv[tool](input))}
+ return unwrap(await pm.callTool('PubMed',tool,input));
+}
+function cite(a){
+ const au=a.authors||[],f=au[0];const nm=f?`${f.last_name} ${f.initials||''}`.trim()+(au.length>1?' et al':''):'Autor desconhecido';
+ const j=a.journal?.iso_abbreviation||a.journal?.title||'',y=a.publication_date?.year||'',doi=a.doi||a.identifiers?.doi||'';
+ return{ref:`${nm}. ${j}${y?`, ${y}`:''}.${doi?` doi:${doi}`:''}`.replace(/\s+/g,' '),title:String(a.title||'').replace(/\s+/g,' ').trim(),types:(a.article_types||[]).join(', '),abs:String(a.abstract||'').slice(0,1400),pmid:a.identifiers?.pmid||''};
+}
+async function pmSearch(q,max=4){const r=await pmCall('search_articles',{query:q,max_results:max});const ids=(r&&r.pmids)||[];if(!ids.length)return[];const m=await pmCall('get_article_metadata',{pmids:ids});return((m&&m.articles)||[]).map(cite)}
+async function queryFor(s){
+ if(ask){try{const r=await ask.json(`Transforme este texto de um slide de treino em uma busca curta para o PubMed, em inglês, com 2 a 4 termos-chave e sem aspas. Responda só com JSON {"q":""}.\nTexto: ${[s.k,s.h,s.b].filter(Boolean).join(' / ')}`,{modelTier:'quick'});if(r&&r.q)return String(r.q).slice(0,120)}catch(e){}}
+ return[s.h,s.b].filter(Boolean).join(' ').slice(0,80);
+}
+async function pubmed(s){
+ const hits=$('hits'),pn=$('pmnote'),btn=$('pmbtn');if(!pm||!hits)return;
+ btn.disabled=true;pn.textContent='Buscando no PubMed…';hits.innerHTML='';
+ try{
+  const q=await queryFor(s);const arts=await pmSearch(q,5);
+  if(!arts.length){pn.textContent=`Nada encontrado para "${q}". Reescreva o texto do slide com termos mais específicos e tente de novo.`;return}
+  pn.textContent=`Resultados para "${q}". Toque no estudo que sustenta este slide:`;
+  hits.innerHTML=arts.map(a=>`<button type="button" data-a="pick" data-ref="${esc(a.ref)}" data-title="${esc(a.title)}"><b>${esc(a.title)}</b>${esc(a.ref)}${a.types?` · ${esc(a.types)}`:''}</button>`).join('');
+ }catch(err){pn.textContent=err&&err.code==='not_granted'?'Sem permissão para usar o PubMed aqui.':'A busca no PubMed falhou. Tente de novo em instantes.'}
+ finally{btn.disabled=false}
+}
+
+/* Claude */
+function msg(t,err,undo){const m=$('msg');m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=()=>{restore(hist,fut);msg('Carrossel anterior de volta.')};m.append(b)}}
+const clip=(v,m)=>String(v??'').replace(/\s+\n/g,'\n').trim().slice(0,m);
+function coverThumb(){const cv=document.createElement('canvas');draw(cv,S.slides[0],0,S.slides.length);const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
+$('f').addEventListener('submit',async e=>{
+ e.preventDefault();if(e.submitter&&e.submitter.id!=='gen')return;
+ const tema=$('tema').value.trim();
+ if(!tema){msg('Escreva um tema primeiro.',true);$('tema').focus();return}
+ if(!ask){msg('O Claude ainda não está disponível nesta visualização. Você pode editar os slides à mão logo abaixo.',true);return}
+ const n=+$('n').value,pub=$('pub').value.trim()||'pessoas que treinam',tom=$('tom').value,L=line(),usePm=$('usePm').checked&&!!pm;
+ const voz=S.voz&&S.voz.trim()?`\nImite o jeito de escrever destas legendas do personal (vocabulário, ritmo, expressões), sem copiar frases:\n"""${S.voz.slice(0,3000)}"""`:'';
+ const prompt=`Você escreve carrosséis de Instagram no formato "bula do treino" para um personal trainer brasileiro que trabalha com treino baseado em evidência e com treino e nutrição juntos. Escreva em português do Brasil.
+Tema: "${tema}"
+Público: ${pub} (linha: ${L.n})
+Tom: ${tom}${voz}
+Crie exatamente ${n} slides. Tipos permitidos:
+- "capa" (só o primeiro): h = título como nome de produto, até 48 caracteres; b = subtítulo até 90; k = 1 a 3 palavras.
+- "item": k = a pergunta da seção, como numa bula ("Para que serve?", "Quanto fazer?"), até 40; h = resposta curta até 60; b = explicação até 200.
+- "mito": k = pergunta; h = o mito como as pessoas falam, até 70; b = o que a evidência mostra, até 180.
+- "certo": k = pergunta; h = o jeito errado, até 80; b = o jeito certo, até 90.
+- "ficha": k = pergunta; h = título; d = tabela com colunas separadas por ";" e a primeira linha de cabeçalho (Exercício; Séries; Reps; Reserva), até 5 linhas; b = observação curta.
+- "cta" (só o último): k = pergunta final; h = chamada até 45; b = até 120.
+Use pelo menos um "mito" ou "certo". Use "ficha" só se fizer sentido para o tema. Não use outros tipos.
+Para cada slide que faz uma afirmação científica, inclua "q": uma busca curta para o PubMed, em inglês, de 2 a 4 termos-chave.
+Seja fiel à ciência do exercício e da nutrição, sem promessas exageradas, sem números inventados e sem emojis.
+Escreva também a legenda: 3 a 5 parágrafos curtos terminando com uma pergunta para os seguidores, e de 4 a 6 hashtags.
+Responda apenas com JSON: {"slides":[{"t":"capa","k":"","h":"","b":"","d":"","q":""}],"legenda":"","hashtags":["#exemplo"]}`;
+ const btn=$('gen');btn.disabled=true;btn.textContent='Gerando…';msg('O Claude está escrevendo os slides. Leva alguns segundos.');
+ try{
+  const r=await ask.json(prompt,{modelTier:'default'});
+  const ok=['capa','item','mito','certo','ficha','cta'];
+  let sl=(r&&Array.isArray(r.slides)?r.slides:[]).map((s,i,a)=>({t:ok.includes(s&&s.t)?s.t:(i===0?'capa':i===a.length-1?'cta':'item'),k:clip(s&&s.k,60),h:clip(s&&s.h,120),b:clip(s&&s.b,320),d:clip(s&&s.d,500),q:clip(s&&s.q,120)})).filter(s=>s.h||s.b).slice(0,12);
+  if(!sl.length)throw{message:'vazio'};
+  if(usePm){
+   const todo=sl.map((s,i)=>[s,i]).filter(([s])=>s.q&&s.t!=='capa'&&s.t!=='cta');
+   const cands={};
+   for(let k=0;k<todo.length;k++){const[s,i]=todo[k];msg(`Buscando estudos no PubMed: slide ${i+1} (${k+1} de ${todo.length})…`);try{cands[i]=await pmSearch(s.q,3)}catch(err){cands[i]=[]}}
+   const withC=Object.entries(cands).filter(([,v])=>v.length);
+   if(withC.length){
+    msg('Conferindo se os estudos sustentam cada slide…');
+    const pack=withC.map(([i,v])=>`SLIDE ${i}: k="${sl[i].k}" h="${sl[i].h}" b="${sl[i].b}"\n`+v.map((a,j)=>`  [${j}] ${a.title} (${a.types}) RESUMO: ${a.abs}`).join('\n')).join('\n\n');
+    const chk=await ask.json(`Você confere slides de treino contra resumos de estudos do PubMed. Para cada slide, escolha o estudo cujo RESUMO sustenta diretamente o que o slide diz, ou null se nenhum sustenta. Se o estudo escolhido disser algo diferente do slide, reescreva h e b (em português do Brasil, mesmos limites: h até 70, b até 200) para dizer só o que o resumo sustenta, sem inventar números. Responda só com JSON {"res":[{"slide":0,"pick":0,"h":"","b":""}]}, usando pick null quando nenhum serve.\n\n${pack}`,{modelTier:'default'});
+    for(const x of (chk&&Array.isArray(chk.res)?chk.res:[])){
+     const i=+x.slide,v=cands[i];if(!v||x.pick==null||!v[+x.pick])continue;const a=v[+x.pick];
+     sl[i].ref=a.ref;sl[i].reft=a.title;if(x.h)sl[i].h=clip(x.h,120);if(x.b)sl[i].b=clip(x.b,320);
+    }
+   }
+  }
+  sl.forEach(s=>delete s.q);
+  const nref=sl.filter(s=>s.ref).length;
+  if(nref){const ci=sl.findIndex(s=>s.t==='cta');sl.splice(ci>=0?ci+1:sl.length,0,{t:'refs',h:'Referências'})}
+  snap();
+  try{if(!isSample()){S.covers=[coverThumb(),...(S.covers||[])].slice(0,8)}}catch(err){}
+  S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;
+  const tags=Array.isArray(r.hashtags)?r.hashtags.map(h=>clip(h,40)).filter(Boolean).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' '):'';
+  S.leg=clip(r.legenda,2200)+(tags?'\n\n'+tags:'');
+  $('leg').value=S.leg;sel=0;full();
+  msg(`Pronto: ${sl.length} slides${nref?`, ${nref} com estudo do PubMed`:''}. ${usePm?'Confira as referências antes de postar.':'Revise antes de postar.'}`,false,true);
+  $('strip').scrollTo({left:0});
+ }catch(err){
+  const c=err&&err.code;
+  if(c==='not_granted'){ask=null;msg('Sem permissão para usar o Claude aqui. Você ainda pode editar os slides à mão.',true)}
+  else if(c==='rate_limited')msg('Muitos pedidos seguidos. Espere um minuto e tente de novo.',true);
+  else msg('O Claude não devolveu slides desta vez. Tente de novo ou reescreva o tema.',true);
+ }finally{btn.disabled=false;btn.textContent='Gerar com Claude'}
+});
+
+/* boot */
+renderForm();renderAddT();full();feed();
+const fl=document.fonts?Promise.all(['800 100px "Schibsted Grotesk"','700 40px "Schibsted Grotesk"','500 40px "Archivo Narrow"','600 32px "Archivo Narrow"','700 40px "Archivo Narrow"'].map(f=>document.fonts.load(f))):Promise.resolve();
+fl.then(()=>{exKey='';paintAll();feed()},()=>{});
+const U=window.claude&&window.claude.use;
+if(U){
+ U('sample').then(s=>{ask=s;if(!s)msg('Gerar com Claude não está disponível aqui; edite os slides à mão.')}).catch(()=>{});
+ U('downloads').then(d=>{dl=d}).catch(()=>{});
+ U('mcp').then(m=>{pm=m;if(m)renderFields();else{$('usePm').checked=false;$('usePm').disabled=true}}).catch(()=>{});
+}else{$('usePm').disabled=true}
+}
+</script>
+</body>
+</html>
