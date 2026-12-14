@@ -6,6 +6,8 @@ license: Complete terms in LICENSE.txt. Adaptado de anthropics/skills (brand-gui
 
 # Bula do treino: identidade da marca
 
+**Marca:** Yuri Tomaz · **Instagram:** @yuri.tomazz (fixo). Use exatamente essa grafia: Tomaz com z, e o @ com dois z.
+
 ## Ideia central
 
 Cada post é a bula de uma intervenção de treino: diz para que serve, como usar, o que a evidência mostra e de onde vem a informação. Papel de bula, letra preta, perguntas numeradas, tarja colorida e referência no pé. Recusa o clichê de foto escura de academia.
@@ -67,5 +69,4 @@ O texto sobre a tarja é sempre branco. A tarja aparece na faixa do topo dos sli
 
 ## Ainda em aberto
 
-- Nome de exibição e @: use os placeholders "Seu nome" e "@seuperfil" até o usuário definir.
 - Logo: não existe, então não crie um.

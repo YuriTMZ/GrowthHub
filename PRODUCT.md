@@ -29,8 +29,8 @@ These two are the claims content can lean on. The carousel generator should make
 ## Capabilities and Constraints
 - Carousel generator: single HTML file, canvas-rendered slides, localStorage persistence, Claude generation and downloads work only inside claude.ai.
 - **Undecided:**
-  - The brand's display name. The trainer chose "my personal name" but has not supplied the exact text, so it stays a user-editable field.
-  - The Instagram @. It stays user-editable, defaulting to `@seuperfil`.
+  - The brand's display name is "Yuri Tomaz" (the trainer's personal name). It is the default and stays user-editable.
+  - The Instagram @ is `@yuri.tomazz` (fixed). It is the default and stays user-editable.
 - No logo exists yet.
 
 ## Brand Commitments

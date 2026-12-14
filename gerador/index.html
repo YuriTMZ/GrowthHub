@@ -163,8 +163,8 @@ details .row{margin-top:6px}
 <h2 id="h4s" style="margin-bottom:16px">4. Sua marca</h2>
 <div class="brand">
 <div class="fields">
-<label for="nome">Seu nome, como aparece nos posts<input id="nome" autocomplete="off" placeholder="Seu nome"></label>
-<label for="handle">Seu @ no Instagram<input id="handle" autocomplete="off" placeholder="@seuperfil"></label>
+<label for="nome">Seu nome, como aparece nos posts<input id="nome" autocomplete="off" placeholder="Yuri Tomaz"></label>
+<label for="handle">Seu @ no Instagram<input id="handle" autocomplete="off" placeholder="@yuri.tomazz"></label>
 </div>
 <div class="fields">
 <label for="voz">Seu jeito de escrever: cole 3 a 5 legendas antigas suas<textarea id="voz" placeholder="O Claude passa a escrever slides e legendas no seu tom."></textarea></label>
@@ -209,7 +209,7 @@ const LBL={
 };
 const LIM={capa:{k:28,h:48,b:90},item:{k:40,h:60,b:200},mito:{k:40,h:70,b:180},certo:{k:40,h:80,b:90},dado:{k:40,h:60,b:120,d:400},ficha:{k:40,h:50,b:90,d:500},cta:{k:40,h:45,b:120},refs:{h:30}};
 const SAMPLE={
- tema:'',pub:'quem treina para ganhar massa',tom:'educativo e direto',n:'7',handle:'@seuperfil',nome:'Seu nome',linha:'hip',voz:'',covers:[],
+ tema:'',pub:'quem treina para ganhar massa',tom:'educativo e direto',n:'7',handle:'@yuri.tomazz',nome:'Yuri Tomaz',linha:'hip',voz:'',covers:[],
  slides:[
   {t:'capa',k:'Hipertrofia',h:'O que realmente faz seu músculo crescer',b:'Bula do treino com 5 estudos revisados.'},
   {t:'item',k:'Para que serve a carga?',h:'Tensão mecânica é o sinal principal',b:'Quando a fibra produz força sob carga, ela converte essa tensão em sinais químicos que aumentam a síntese de proteínas.',ref:'Gonzalez AM et al. Sports Med, 2016. doi:10.1007/s40279-015-0450-4',reft:'Intramuscular anabolic signaling and endocrine response following resistance exercise: implications for muscle hypertrophy.'},
@@ -238,6 +238,7 @@ const $=id=>document.getElementById(id);
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.slides)||!S.slides.length||!S.bula)S=Object.assign(structuredClone(SAMPLE),{bula:1});
+if(!S.nome||S.nome==='Seu nome')S.nome='Yuri Tomaz';if(!S.handle||S.handle==='@seuperfil')S.handle='@yuri.tomazz';
 let sel=0,dl=null,resume=0,dlBusy=false,ask=null,pm=null;
 const hist=[],fut=[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=structuredClone(S);c.slides.forEach(s=>delete s.img);localStorage.setItem(KEY,JSON.stringify(c))}catch(e2){}}}
