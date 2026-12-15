@@ -93,6 +93,28 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .plan b{font-size:16px;font-weight:500}
 .plan span{font-size:14px;color:var(--mute)}
 
+/* queue */
+.fila{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.q{display:grid;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--g-main)}
+.q.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.q.done .qtx b{color:var(--mute)}
+.qopen{justify-content:flex-start;text-align:left;border:0;background:none;min-height:0;padding:10px;gap:12px;font-weight:400;align-items:flex-start;width:100%}
+.qopen:disabled{opacity:1;cursor:default}
+@media(hover:hover) and (pointer:fine){.qopen:hover:not(:disabled){transform:none;background:none}.qopen:hover:not(:disabled) b{text-decoration:underline;text-underline-offset:3px}}
+.qopen img,.qph{width:48px;aspect-ratio:4/5;flex:none;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.qph{display:block;background:var(--g-alt);box-shadow:inset 0 0 0 1px var(--line)}
+.qtx{display:grid;gap:2px;line-height:1.3}
+.qtx small{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.qtx small::before{content:"";width:9px;height:9px;flex:none;background:var(--c)}
+.qtx b{font-weight:500;font-size:15px}
+.qtx>span{font-size:13px;color:var(--mute)}
+.qact{display:flex;gap:6px;align-items:center;justify-content:flex-end;padding:0 10px 10px}
+.qact:empty{display:none}
+.qact .chk{margin-right:auto}
+.qact button{min-height:36px;font-size:13px;padding:0 10px}
+.qact button.ic{width:36px;padding:0}
+.qact .chk{font-size:13px;gap:6px}
+.qact .chk input{width:18px;height:18px}
 /* stage */
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
 .bar label{flex:0 1 220px}
@@ -176,6 +198,13 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <p class="help" style="margin:4px 0 12px">Seis temas para os quatro públicos, em estilos diferentes. Toque em um para preencher o tema.</p>
 <button type="button" id="planbtn">Sugerir temas</button>
 <div class="plan" id="planlist"></div>
+<button type="button" class="pri wide" id="semana" hidden style="margin-top:12px">Gerar a semana</button>
+</section>
+<section id="filabox" aria-labelledby="h-fila" hidden>
+<hr>
+<h3 id="h-fila">Fila da semana</h3>
+<p class="help" id="filainfo" style="margin:4px 0 12px" aria-live="polite"></p>
+<ul class="fila" id="fila"></ul>
 </section>
 </section>
 
@@ -283,10 +312,11 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.slides)||!S.slides.length||!S.bula)S=Object.assign(structuredClone(SAMPLE),{bula:1});
 if(!S.estilo)S.estilo='bula';
+(S.fila||[]).forEach(it=>{if(it.st==='gerando'){it.st='erro';it.erro='interrompido ao fechar a página';it.passo=''}});
 if(!S.nome||S.nome==='Seu nome')S.nome='Yuri Tomaz';if(!S.handle||S.handle==='@seuperfil')S.handle='@yuri.tomazz';
 let sel=0,dl=null,resume=0,dlBusy=false,ask=null,pm=null;
 const hist=[],fut=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=structuredClone(S);c.slides.forEach(s=>delete s.img);localStorage.setItem(KEY,JSON.stringify(c))}catch(e2){}}}
+function save(){if(typeof syncFila==='function')syncFila();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{const c=structuredClone(S);c.slides.forEach(s=>delete s.img);localStorage.setItem(KEY,JSON.stringify(c))}catch(e2){}}}
 function syncUR(){$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
 function snap(){const j=JSON.stringify(S);if(hist[hist.length-1]!==j){hist.push(j);if(hist.length>60)hist.shift()}fut.length=0;syncUR()}
 const line=(id)=>LINES.find(l=>l.id===(id||S.linha))||LINES[0];
@@ -618,11 +648,12 @@ function feed(){
  clearTimeout(ft);ft=setTimeout(()=>{
   const k=S.nome+'|'+S.handle;
   if(k!==exKey){exKey=k;exUrls.length=0;EXAMPLES.forEach(e=>exUrls.push(exCover(e)))}
-  const past=(S.covers||[]).slice(0,8);
+  const fil=(S.fila||[]).filter(x=>x.st==='pronto'&&x.thumb&&x.id!==S.filaAtual).map(x=>x.thumb);
+  const past=[...fil,...(S.covers||[])].slice(0,8);
   const tiles=[urls[0]||'',...past,...exUrls].slice(0,9);
   $('feed').innerHTML=tiles.map((u,i)=>`<img alt="${i?'Post anterior':'Este carrossel'}"${u?` src="${u}"`:''}>`).join('');
   const nEx=Math.max(0,8-past.length);
-  $('feednote').textContent=nEx?`O primeiro é este carrossel. ${nEx===8?'Os outros são capas de exemplo':`${nEx} capas são de exemplo`}, para você ver o conjunto.`:'O primeiro é este carrossel; os outros são os seus anteriores.';
+  $('feednote').textContent=nEx?`O primeiro é este carrossel. ${nEx===8?'Os outros são capas de exemplo':`${nEx} capas são de exemplo`}, para você ver o conjunto.`:'O primeiro é este carrossel; os outros vêm da fila da semana e dos anteriores.';
  },250);
 }
 
@@ -832,70 +863,150 @@ function parseSlides(r,est){
  if(sl.length)sl[0].t='capa';
  return sl;
 }
+/* one carousel from a topic: used by the form and by the weekly queue */
+async function criar(o,log){
+ const {tema,n,tom,usePm}=o,pub=o.pub||'pessoas que treinam';
+ const voz=S.voz&&S.voz.trim()?`\nImite o jeito de escrever destas legendas do personal (vocabulário, ritmo, expressões), sem copiar frases:\n"""${S.voz.slice(0,3000)}"""`:'';
+ let est=o.estilo,lin=o.linha||S.linha,motivo='';
+ if(est==='auto'){
+  log('Estudando o tema para escolher o estilo…');
+  try{const p=await ask.json(pickPrompt(tema,pub,usePm),{modelTier:'quick'});
+   if(p&&STY[p.estilo])est=p.estilo;if(p&&LINES.some(l=>l.id===p.publico))lin=p.publico;motivo=clip(p&&p.motivo,180)}
+  catch(err){if(err&&(err.code==='not_granted'||err.code==='rate_limited'))throw err}
+  if(!STY[est])est='bula';
+ }
+ if(!STY[est])est='bula';
+ if(est==='estudo'&&!usePm){est='bula';motivo='O Estudo da semana precisa da busca no PubMed ligada; usei a Bula.'}
+ let study=null;
+ if(est==='estudo'){
+  log('Procurando no PubMed o melhor estudo sobre o tema…');
+  try{study=(await pmSearch(await queryFor({h:tema,b:pub}),6)).filter(a=>a.abs)}catch(err){study=[]}
+  if(!study.length){study=null;est='bula';motivo='Não achei no PubMed um estudo com resumo para este tema; usei a Bula.'}
+ }
+ const L=line(lin);
+ log(`${STY[est].n} · ${L.n}: escrevendo os slides…`);
+ const r=await ask.json(genPrompt(est,tema,pub,tom,n,L,voz,study),{modelTier:'default'});
+ const sl=parseSlides(r,est);
+ if(!sl.length)throw{message:'vazio'};
+ if(study){
+  const a=study[Math.max(0,Math.min(study.length-1,+r.estudo||0))];
+  sl.forEach(s=>{if(s.t!=='capa'&&s.t!=='cta'){s.ref=a.ref;s.reft=a.title}});
+ }else if(usePm){
+  const todo=sl.map((s,i)=>[s,i]).filter(([s])=>s.q&&s.t!=='capa'&&s.t!=='cta');
+  const cands={};
+  for(let k=0;k<todo.length;k++){const[s,i]=todo[k];log(`Buscando estudos no PubMed: slide ${i+1} (${k+1} de ${todo.length})…`);try{cands[i]=await pmSearch(s.q,3)}catch(err){cands[i]=[]}}
+  const withC=Object.entries(cands).filter(([,v])=>v.length);
+  if(withC.length){
+   log('Conferindo se os estudos sustentam cada slide…');
+   const pack=withC.map(([i,v])=>`SLIDE ${i}: k="${sl[i].k}" h="${sl[i].h}" b="${sl[i].b}"${sl[i].d?` d="${sl[i].d}"`:''}\n`+v.map((a,j)=>`  [${j}] ${a.title} (${a.types}) RESUMO: ${a.abs}`).join('\n')).join('\n\n');
+   const chk=await ask.json(`Você confere slides de treino contra resumos de estudos do PubMed. Para cada slide, escolha o estudo cujo RESUMO sustenta diretamente o que o slide diz, ou null se nenhum sustenta. Se o estudo escolhido disser algo diferente do slide, reescreva h, b e, se existir, d (em português do Brasil, mesmo formato e limites: h até 70, b até 200) para dizer só o que o resumo sustenta, sem inventar números. Responda só com JSON {"res":[{"slide":0,"pick":0,"h":"","b":"","d":""}]}, usando pick null quando nenhum serve.\n\n${pack}`,{modelTier:'default'});
+   for(const x of (chk&&Array.isArray(chk.res)?chk.res:[])){
+    const i=+x.slide,v=cands[i];if(!v||x.pick==null||!v[+x.pick])continue;const a=v[+x.pick];
+    sl[i].ref=a.ref;sl[i].reft=a.title;if(x.h)sl[i].h=clip(x.h,140);if(x.b)sl[i].b=clip(x.b,320);if(x.d&&sl[i].d)sl[i].d=clip(x.d,500);
+   }
+  }
+ }
+ sl.forEach(s=>{delete s.q;if(!s.d)delete s.d});
+ const nref=refsOf(sl);
+ if(nref){const ci=sl.findIndex(s=>s.t==='cta');sl.splice(ci>=0?ci+1:sl.length,0,{t:'refs',h:'Referências'})}
+ const tags=Array.isArray(r.hashtags)?r.hashtags.map(h=>clip(h,40)).filter(Boolean).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' '):'';
+ const leg=clip(r.legenda,2200)+(tags?'\n\n'+tags:'');
+ S.temas=[tema,...(S.temas||[]).filter(t=>t!==tema)].slice(0,30);
+ return{sl,leg,est,lin,motivo,nref};
+}
+function errTxt(err){const c=err&&err.code;return c==='not_granted'?'Sem permissão para usar o Claude aqui.':c==='rate_limited'?'Muitos pedidos seguidos.':'O Claude não devolveu slides desta vez.'}
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();if(e.submitter&&e.submitter.id!=='gen')return;
  const tema=$('tema').value.trim();
  if(!tema){msg('Escreva um tema primeiro.',true);$('tema').focus();return}
- if(!ask){msg('O Claude ainda não está disponível nesta visualização. Você pode editar os slides à mão logo abaixo.',true);return}
- const n=+$('n').value,pub=$('pub').value.trim()||'pessoas que treinam',tom=$('tom').value,usePm=$('usePm').checked&&!!pm;
- const voz=S.voz&&S.voz.trim()?`\nImite o jeito de escrever destas legendas do personal (vocabulário, ritmo, expressões), sem copiar frases:\n"""${S.voz.slice(0,3000)}"""`:'';
- let est=$('estilo').value,lin=S.linha,motivo='';
+ if(!ask){msg('O Claude ainda não está disponível nesta visualização. Você pode editar os slides à mão.',true);return}
+ if(batch){msg('Espere a semana terminar de gerar, ou pare a fila.',true);return}
+ const n=+$('n').value,tom=$('tom').value,usePm=$('usePm').checked&&!!pm;
  const btn=$('gen');btn.disabled=true;btn.textContent='Gerando…';
  try{
-  if(est==='auto'){
-   msg('O Claude está estudando o tema para escolher o estilo…');
-   try{const p=await ask.json(pickPrompt(tema,pub,usePm),{modelTier:'quick'});
-    if(p&&STY[p.estilo])est=p.estilo;if(p&&LINES.some(l=>l.id===p.publico))lin=p.publico;motivo=clip(p&&p.motivo,180)}
-   catch(err){if(err&&err.code==='not_granted')throw err}
-   if(!STY[est])est='bula';
-  }
-  if(est==='estudo'&&!usePm){est='bula';motivo='O Estudo da semana precisa da busca no PubMed ligada; usei a Bula.'}
-  let study=null;
-  if(est==='estudo'){
-   msg('Procurando no PubMed o melhor estudo sobre o tema…');
-   try{study=(await pmSearch(await queryFor({h:tema,b:pub}),6)).filter(a=>a.abs)}catch(err){study=[]}
-   if(!study.length){study=null;est='bula';motivo='Não achei no PubMed um estudo com resumo para este tema; usei a Bula.'}
-  }
-  const L=line(lin);
-  msg(`Estilo: ${STY[est].n} · ${L.n}. O Claude está escrevendo os slides…`);
-  const r=await ask.json(genPrompt(est,tema,pub,tom,n,L,voz,study),{modelTier:'default'});
-  const sl=parseSlides(r,est);
-  if(!sl.length)throw{message:'vazio'};
-  if(study){
-   const a=study[Math.max(0,Math.min(study.length-1,+r.estudo||0))];
-   sl.forEach(s=>{if(s.t!=='capa'&&s.t!=='cta'){s.ref=a.ref;s.reft=a.title}});
-  }else if(usePm){
-   const todo=sl.map((s,i)=>[s,i]).filter(([s])=>s.q&&s.t!=='capa'&&s.t!=='cta');
-   const cands={};
-   for(let k=0;k<todo.length;k++){const[s,i]=todo[k];msg(`Buscando estudos no PubMed: slide ${i+1} (${k+1} de ${todo.length})…`);try{cands[i]=await pmSearch(s.q,3)}catch(err){cands[i]=[]}}
-   const withC=Object.entries(cands).filter(([,v])=>v.length);
-   if(withC.length){
-    msg('Conferindo se os estudos sustentam cada slide…');
-    const pack=withC.map(([i,v])=>`SLIDE ${i}: k="${sl[i].k}" h="${sl[i].h}" b="${sl[i].b}"${sl[i].d?` d="${sl[i].d}"`:''}\n`+v.map((a,j)=>`  [${j}] ${a.title} (${a.types}) RESUMO: ${a.abs}`).join('\n')).join('\n\n');
-    const chk=await ask.json(`Você confere slides de treino contra resumos de estudos do PubMed. Para cada slide, escolha o estudo cujo RESUMO sustenta diretamente o que o slide diz, ou null se nenhum sustenta. Se o estudo escolhido disser algo diferente do slide, reescreva h, b e, se existir, d (em português do Brasil, mesmo formato e limites: h até 70, b até 200) para dizer só o que o resumo sustenta, sem inventar números. Responda só com JSON {"res":[{"slide":0,"pick":0,"h":"","b":"","d":""}]}, usando pick null quando nenhum serve.\n\n${pack}`,{modelTier:'default'});
-    for(const x of (chk&&Array.isArray(chk.res)?chk.res:[])){
-     const i=+x.slide,v=cands[i];if(!v||x.pick==null||!v[+x.pick])continue;const a=v[+x.pick];
-     sl[i].ref=a.ref;sl[i].reft=a.title;if(x.h)sl[i].h=clip(x.h,140);if(x.b)sl[i].b=clip(x.b,320);if(x.d&&sl[i].d)sl[i].d=clip(x.d,500);
-    }
-   }
-  }
-  sl.forEach(s=>{delete s.q;if(!s.d)delete s.d});
-  const nref=refsOf(sl);
-  if(nref){const ci=sl.findIndex(s=>s.t==='cta');sl.splice(ci>=0?ci+1:sl.length,0,{t:'refs',h:'Referências'})}
+  const c=await criar({tema,estilo:$('estilo').value,linha:S.linha,pub:$('pub').value.trim(),tom,n,usePm},t=>msg(t));
   snap();
-  try{if(!isSample()){S.covers=[coverThumb(),...(S.covers||[])].slice(0,8)}}catch(err){}
-  S.temas=[tema,...(S.temas||[]).filter(t=>t!==tema)].slice(0,30);S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;S.estilo=est;S.linha=lin;
-  const tags=Array.isArray(r.hashtags)?r.hashtags.map(h=>clip(h,40)).filter(Boolean).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' '):'';
-  S.leg=clip(r.legenda,2200)+(tags?'\n\n'+tags:'');
-  $('leg').value=S.leg;sel=0;full();
-  msg(`Pronto: ${STY[est].n}, ${L.n}, ${sl.length} slides${nref?`, ${nref} ${nref>1?'estudos':'estudo'} do PubMed`:''}.${motivo?` ${motivo}`:''} ${usePm?'Confira as referências antes de postar.':'Revise antes de postar.'}`,false,true);
+  try{if(!isSample()&&!S.filaAtual){S.covers=[coverThumb(),...(S.covers||[])].slice(0,8)}}catch(err){}
+  S.filaAtual=null;S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=c.sl;S.estilo=c.est;S.linha=c.lin;S.leg=c.leg;
+  $('leg').value=S.leg;sel=0;full();renderFila();
+  msg(`Pronto: ${STY[c.est].n}, ${line(c.lin).n}, ${c.sl.length} slides${c.nref?`, ${c.nref} ${c.nref>1?'estudos':'estudo'} do PubMed`:''}.${c.motivo?` ${c.motivo}`:''} ${usePm?'Confira as referências antes de postar.':'Revise antes de postar.'}`,false,true);
   $('strip').scrollTo({left:0});
  }catch(err){
-  const c=err&&err.code;
-  if(c==='not_granted'){ask=null;msg('Sem permissão para usar o Claude aqui. Você ainda pode editar os slides à mão.',true)}
-  else if(c==='rate_limited')msg('Muitos pedidos seguidos. Espere um minuto e tente de novo.',true);
-  else msg('O Claude não devolveu slides desta vez. Tente de novo ou reescreva o tema.',true);
+  if(err&&err.code==='not_granted')ask=null;
+  msg(errTxt(err)+(err&&err.code==='rate_limited'?' Espere um minuto e tente de novo.':' Tente de novo ou reescreva o tema.'),true);
  }finally{btn.disabled=false;btn.textContent='Gerar carrossel'}
+});
+
+/* weekly queue */
+let batch=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function thumbOf(it){
+ const keep=[S.slides,S.estilo,S.linha];S.slides=it.slides;S.estilo=it.estilo;S.linha=it.linha;
+ try{const cv=document.createElement('canvas');draw(cv,it.slides[0],0,it.slides.length);const t=document.createElement('canvas');t.width=216;t.height=270;t.getContext('2d').drawImage(cv,0,0,216,270);return t.toDataURL('image/jpeg',.78)}
+ finally{[S.slides,S.estilo,S.linha]=keep}
+}
+function syncFila(){if(!S.filaAtual||!S.fila)return;const it=S.fila.find(x=>x.id===S.filaAtual);if(it&&it.st==='pronto'){it.slides=S.slides;it.leg=S.leg;it.estilo=S.estilo;it.linha=S.linha;it.sujo=1}}
+function renderFila(){
+ const F=S.fila||[],P=S.plano||[];
+ $('filabox').hidden=!F.length;
+ const falta=P.filter(x=>!F.some(f=>f.tema===x.tema)).length;
+ const gb=$('semana');gb.hidden=!P.length&&!batch;
+ gb.textContent=batch?'Parar depois deste':falta?`Gerar a semana (${falta} ${falta>1?'carrosséis':'carrossel'})`:'Semana já está na fila';
+ gb.disabled=!batch&&!falta;
+ const ok=F.filter(x=>x.st==='pronto').length,post=F.filter(x=>x.postado).length;
+ $('filainfo').textContent=F.length?`${ok} de ${F.length} prontos${post?`, ${post} postados`:''}. Toque em um para abrir e revisar.`:'';
+ $('fila').innerHTML=F.map(it=>{
+  const L=line(it.linha),cur=it.id===S.filaAtual;
+  const st=it.st==='pronto'?`${it.postado?'Postado':cur?'Aberto no editor':'Pronto para revisar'} · ${it.slides.length} slides${it.nref?` · ${it.nref} ${it.nref>1?'estudos':'estudo'}`:''}`:it.st==='gerando'?(it.passo||'Gerando…'):it.st==='erro'?`Não gerou: ${it.erro||'erro'}`:'Na fila';
+  return`<li class="q${cur?' cur':''}${it.postado?' done':''}" style="--c:${L.c}">
+<button type="button" class="qopen" data-q="${it.id}"${it.st!=='pronto'?' disabled':''} aria-label="Abrir ${esc(it.tema)}">${it.thumb?`<img src="${it.thumb}" alt="">`:'<span class="qph"></span>'}<span class="qtx"><small>${esc(STY[it.estilo]?STY[it.estilo].n:'Automático')} · ${esc(L.n)}</small><b>${esc(it.tema)}</b><span>${esc(st)}</span></span></button>
+<span class="qact">${it.st==='erro'?`<button type="button" data-qa="retry" data-q="${it.id}">Tentar de novo</button>`:''}${it.st==='pronto'?`<label class="chk"><input type="checkbox" data-qa="post" data-q="${it.id}"${it.postado?' checked':''}>Postado</label>`:''}${it.st!=='gerando'?`<button type="button" class="ic" data-qa="del" data-q="${it.id}" aria-label="Tirar da fila">${ic('del')}</button>`:''}</span></li>`}).join('');
+}
+async function gerarItem(it){
+ it.st='gerando';it.passo='Começando…';renderFila();
+ for(let tent=0;tent<2;tent++){
+  try{
+   const c=await criar({tema:it.tema,estilo:it.estilo||'auto',linha:it.linha,pub:it.pub,tom:S.tom||'educativo e direto',n:+(S.n||7),usePm:$('usePm').checked&&!!pm},t=>{it.passo=t;renderFila()});
+   Object.assign(it,{st:'pronto',slides:c.sl,leg:c.leg,estilo:c.est,linha:c.lin,nref:c.nref,erro:'',passo:''});
+   try{it.thumb=thumbOf(it)}catch(e){}
+   save();renderFila();feed();return true;
+  }catch(err){
+   if(err&&err.code==='not_granted'){ask=null;it.st='erro';it.erro='sem permissão para usar o Claude';renderFila();throw err}
+   if(err&&err.code==='rate_limited'&&tent===0){for(let s=60;s>0;s--){it.passo=`Muitos pedidos seguidos. Tentando de novo em ${s} s…`;renderFila();await sleep(1000);if(batch&&batch.stop)break}continue}
+   it.st='erro';it.erro=errTxt(err).toLowerCase().replace(/\.$/,'');it.passo='';save();renderFila();return false;
+  }
+ }
+ it.st='erro';it.erro='muitos pedidos seguidos';save();renderFila();return false;
+}
+$('semana').onclick=async()=>{
+ if(batch){batch.stop=true;$('semana').disabled=true;$('semana').textContent='Parando depois deste…';return}
+ if(!ask){msg('Gerar a semana só funciona dentro do claude.ai.',true);return}
+ S.fila=S.fila||[];
+ for(const x of (S.plano||[]))if(!S.fila.some(f=>f.tema===x.tema))S.fila.push({id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tema:x.tema,estilo:x.estilo,linha:x.publico,st:'fila',slides:[],leg:''});
+ save();batch={stop:false};$('gen').disabled=true;renderFila();
+ let ok=0,tot=0;
+ try{
+  for(const it of S.fila){if(batch.stop)break;if(it.st!=='fila')continue;tot++;if(await gerarItem(it))ok++}
+ }catch(err){msg('Sem permissão para usar o Claude aqui. A fila parou.',true)}
+ finally{
+  const parou=batch.stop;batch=null;$('gen').disabled=false;save();renderFila();
+  if(tot)msg(`${parou?'Fila parada. ':''}${ok} de ${tot} ${tot>1?'carrosséis gerados':'carrossel gerado'}. Abra cada um na fila para revisar antes de postar.`);
+ }
+};
+$('fila').addEventListener('click',async e=>{
+ const a=e.target.closest('[data-qa]');
+ if(a){const it=(S.fila||[]).find(x=>x.id===a.dataset.q);if(!it)return;
+  if(a.dataset.qa==='del'){S.fila=S.fila.filter(x=>x!==it);if(S.filaAtual===it.id)S.filaAtual=null;save();renderFila();feed();return}
+  if(a.dataset.qa==='post'){it.postado=a.checked;save();renderFila();return}
+  if(a.dataset.qa==='retry'){if(batch||!ask)return;batch={stop:false};$('gen').disabled=true;renderFila();try{await gerarItem(it)}catch(err){}finally{batch=null;$('gen').disabled=false;renderFila()}return}
+ }
+ const b=e.target.closest('button[data-q].qopen');if(!b)return;
+ const it=(S.fila||[]).find(x=>x.id===b.dataset.q);if(!it||it.st!=='pronto')return;
+ syncFila();snap();
+ S.filaAtual=it.id;S.slides=it.slides;S.leg=it.leg;S.estilo=it.estilo;S.linha=it.linha;S.tema=it.tema;
+ $('leg').value=S.leg;$('tema').value=it.tema;sel=0;full();renderFila();tab('slide');
+ msg(`Aberto: ${it.tema}. As edições ficam salvas neste item da fila.`);
+ if(matchMedia('(max-width:1099px)').matches)$('big').scrollIntoView({block:'start'});
 });
 async function hooks(){
  const s=S.slides[sel],box=$('hk'),nt=$('hknote'),btn=$('hkbtn');if(!ask||!box)return;
@@ -917,7 +1028,7 @@ Responda só com JSON {"t":[{"h":"","tipo":"curiosidade|valor|contrário"}]}`,{m
 }
 function renderPlan(){
  const P=S.plano||[];
- $('planlist').innerHTML=P.map((x,i)=>`<button type="button" data-p="${i}" style="--c:${line(x.publico).c}"><small>${esc(STY[x.estilo]?STY[x.estilo].n:'')} · ${esc(line(x.publico).n)}</small><b>${esc(x.tema)}</b>${x.gancho?`<span>${esc(x.gancho)}</span>`:''}</button>`).join('');
+ setTimeout(renderFila);$('planlist').innerHTML=P.map((x,i)=>`<button type="button" data-p="${i}" style="--c:${line(x.publico).c}"><small>${esc(STY[x.estilo]?STY[x.estilo].n:'')} · ${esc(line(x.publico).n)}</small><b>${esc(x.tema)}</b>${x.gancho?`<span>${esc(x.gancho)}</span>`:''}</button>`).join('');
 }
 $('planbtn').onclick=async()=>{
  const b=$('planbtn');if(!ask){msg('Sugerir temas só funciona dentro do claude.ai.',true);return}
@@ -948,7 +1059,7 @@ $('planlist').addEventListener('click',e=>{
 const refsOf=sl=>new Set(sl.filter(s=>s.ref).map(s=>s.ref)).size;
 
 /* boot */
-renderStyles();renderForm();full();feed();renderPlan();
+renderStyles();renderForm();full();feed();renderPlan();renderFila();
 const fl=document.fonts?Promise.all(['800 100px "Schibsted Grotesk"','700 40px "Schibsted Grotesk"','500 40px "Archivo Narrow"','600 32px "Archivo Narrow"','700 40px "Archivo Narrow"'].map(f=>document.fonts.load(f))):Promise.resolve();
 fl.then(()=>{exKey='';paintAll();feed()},()=>{});
 const U=window.claude&&window.claude.use;
