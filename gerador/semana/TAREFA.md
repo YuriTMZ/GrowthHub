@@ -16,7 +16,7 @@ Toda semana esta tarefa escreve os carrosséis da semana do Yuri Tomaz (@yuri.to
 
 0. **Antes de tudo, confira as ferramentas.**
    - Sem as ferramentas do PubMed (`search_articles`, `get_article_metadata`): pare. Não escreva carrosséis sem elas e não use outra fonte no lugar. Termine dizendo que o conector PubMed precisa ser adicionado à tarefa agendada.
-   - Sem as ferramentas do claude-artifacts: faça tudo até o passo 6, pule o 7 e diga no resumo final que o JSON ficou só no repositório.
+   - Sem as ferramentas do claude-artifacts: faça tudo até o passo 6, pule o 7 e diga no resumo final que a publicação não foi possível.
 
 1. **Regras do app.** Rode `node gerador/semana/semana.js regras` e siga o que ele imprime: estilos, tipos de slide permitidos em cada estilo, limites de caracteres e regras de escrita. Elas são lidas do próprio app, então valem mais do que qualquer exemplo daqui.
 
@@ -69,12 +69,10 @@ Toda semana esta tarefa escreve os carrosséis da semana do Yuri Tomaz (@yuri.to
    - label `Semana de <data>`.
    Sem `mode` (patch): só o `semana.json` muda. Se der conflito de versão, leia de novo e tente outra vez.
 
-8. **Guarde uma cópia** de `<pasta-saida>/semana.json` em `gerador/semana/arquivo/<semana>.json`, faça commit e push no branch desta sessão.
-
-9. **Termine com um resumo curto em português:**
+8. **Termine com um resumo curto em português:**
    - os 6 temas com estilo e público;
    - quantos estudos foram usados;
    - o link do app;
    - qualquer coisa que o Yuri precise conferir com atenção.
 
-   Se a publicação falhar, diga isso claramente e onde ficou o JSON.
+   Se a publicação falhar, diga isso claramente. Não faça commit nem push: o histórico fica no próprio semana.json do app.
