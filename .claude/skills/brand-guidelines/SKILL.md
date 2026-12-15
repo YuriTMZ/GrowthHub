@@ -47,6 +47,21 @@ O texto sobre a tarja é sempre branco. A tarja aparece na faixa do topo dos sli
 - **Internos**: tarja no topo com o público e "i de n", depois nome e @, a pergunta numerada, o conteúdo e "Ref." com a citação curta no pé.
 - **Tipos**: Seção, Mito × Verdade, Errado × Certo, Dado (barras), Ficha (tabela de exercícios), Final ("Dizeres legais") e Referências.
 
+## Estilos de post
+
+A marca tem seis estilos. Cada um imita um documento científico ou de saúde diferente e serve a um tipo de tema. No gerador, o modo "Automático" estuda o tema e escolhe o estilo e o público.
+
+| Estilo | Serve para | Tipo de slide próprio |
+|---|---|---|
+| Bula do treino | explicar um tema amplo em perguntas e respostas | Seção, Mito × Verdade, Certo × Errado |
+| Estudo da semana | explicar UM estudo real do PubMed (só com o que está no resumo) | Resumo do estudo |
+| Laudo | números e doses: proteína, séries, sono, passos | Valores de referência |
+| Rótulo nutricional | alimentação: prato, alimento, refeição, suplemento | Tabela do prato (valores aproximados, tabela TACO) |
+| Caixinha de perguntas | dúvidas comuns de alunos | Pergunta e resposta (nunca invente nomes ou @) |
+| Ficha de treino | treino pronto para salvar e executar | Ficha de treino |
+
+O que muda entre estilos é o papel, o cabeçalho e a capa. O que nunca muda é o nome e o @ no topo, as duas fontes, a cor da tarja do público, a referência no pé, os "Dizeres legais" no slide final e o aviso educativo.
+
 ## Voz
 
 - pt-BR, direto e educativo, em segunda pessoa ("você").

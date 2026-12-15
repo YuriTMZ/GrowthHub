@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gerador de carrosséis</title>
-<meta name="claude:search" content="Ferramenta para criar carrosséis de Instagram de um personal trainer no formato de bula de remédio. Você digita um tema, o Claude escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
+<meta name="claude:search" content="Ferramenta para criar carrosséis de Instagram de um personal trainer em seis estilos (bula do treino, estudo da semana, laudo, rótulo nutricional, caixinha de perguntas e ficha de treino). Você digita um tema, o Claude escolhe o melhor estilo, escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ h2{font:700 22px/1.2 "Archivo Narrow","Arial Narrow",sans-serif;text-transform:u
 form{display:grid;gap:10px;margin-top:16px;max-width:900px}
 .go{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .go label{flex:1 1 280px}
+.go label.est{flex:1 1 240px;max-width:380px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .row>label{flex:1 1 180px}
 label{display:grid;gap:4px;font-size:15px;font-weight:600;color:var(--mute)}
@@ -109,6 +110,7 @@ details .row{margin-top:6px}
 <form id="f">
 <div class="go">
 <label for="tema">Tema do carrossel<input id="tema" autocomplete="off" placeholder="Ex.: 5 erros no agachamento"></label>
+<label for="estilo" class="est">Estilo do post<select id="estilo"></select></label>
 <button class="pri" id="gen" type="submit">Gerar com Claude</button>
 </div>
 <label class="chk" for="usePm"><input type="checkbox" id="usePm" checked>Buscar estudos reais no PubMed para cada slide</label>
@@ -128,7 +130,7 @@ details .row{margin-top:6px}
 <div class="wrap">
 <div class="head">
 <h2 id="h2s">2. Seu carrossel</h2>
-<div class="tools"><div class="lines" id="lines" role="group" aria-label="Tarja: público do post"></div></div>
+<div class="tools"><label for="est2" class="help">Estilo<select id="est2"></select></label><div class="lines" id="lines" role="group" aria-label="Tarja: público do post"></div></div>
 </div>
 <div class="strip" id="strip" tabindex="0" aria-label="Slides do carrossel. Toque em um slide para editar."></div>
 <div class="dl">
@@ -196,7 +198,7 @@ const LINES=[
  {id:'dor',n:'Dor e reabilitação',c:'#1d4fb0'},
  {id:'perf',n:'Performance',c:'#b04f00'}
 ];
-const TIPOS={capa:'Capa',item:'Seção',mito:'Mito × Verdade',certo:'Certo × Errado',dado:'Dado do estudo',ficha:'Ficha de treino',cta:'Final',refs:'Referências'};
+const TIPOS={capa:'Capa',item:'Seção',mito:'Mito × Verdade',certo:'Certo × Errado',resumo:'Resumo do estudo',faixa:'Valores de referência',tabela:'Tabela do prato',pergunta:'Pergunta e resposta',dado:'Dado do estudo',ficha:'Ficha de treino',cta:'Final',refs:'Referências'};
 const LBL={
  capa:{k:'Linha acima do título',h:'Título',b:'Subtítulo'},
  item:{k:'Pergunta da seção',h:'Resposta curta',b:'Explicação'},
@@ -204,12 +206,16 @@ const LBL={
  certo:{k:'Pergunta da seção',h:'Errado',b:'Certo'},
  dado:{k:'Pergunta da seção',h:'Título',b:'Legenda do gráfico',d:'Dados (uma linha por barra: Rótulo: valor)'},
  ficha:{k:'Pergunta da seção',h:'Título',b:'Observação',d:'Linhas da ficha (separe colunas com ;). A primeira linha é o cabeçalho.'},
+ resumo:{k:'Nome da parte (ex.: O que fizeram)',h:'Título',d:'Pontos do estudo (um por linha: Rótulo: texto)',b:'Na prática'},
+ faixa:{k:'Pergunta da seção',h:'Título',d:'Valores (um por linha: Item; valor; observação)',b:'Observação'},
+ tabela:{k:'Pergunta da seção',h:'Prato ou alimento',d:'Linhas (Item; quantidade). Comece com - para subitem.',b:'Observação'},
+ pergunta:{k:'Rótulo da pergunta (não invente nomes)',h:'Pergunta',b:'Resposta'},
  cta:{k:'Pergunta final',h:'Título',b:'Texto'},
  refs:{h:'Título'}
 };
-const LIM={capa:{k:28,h:48,b:90},item:{k:40,h:60,b:200},mito:{k:40,h:70,b:180},certo:{k:40,h:80,b:90},dado:{k:40,h:60,b:120,d:400},ficha:{k:40,h:50,b:90,d:500},cta:{k:40,h:45,b:120},refs:{h:30}};
+const LIM={capa:{k:28,h:48,b:90},item:{k:40,h:60,b:200},mito:{k:40,h:70,b:180},certo:{k:40,h:80,b:90},dado:{k:40,h:60,b:120,d:400},ficha:{k:40,h:50,b:90,d:500},resumo:{k:40,h:60,b:140,d:450},faixa:{k:40,h:60,b:120,d:300},tabela:{k:40,h:50,b:120,d:400},pergunta:{k:40,h:120,b:260},cta:{k:40,h:45,b:120},refs:{h:30}};
 const SAMPLE={
- tema:'',pub:'quem treina para ganhar massa',tom:'educativo e direto',n:'7',handle:'@yuri.tomazz',nome:'Yuri Tomaz',linha:'hip',voz:'',covers:[],
+ tema:'',pub:'quem treina para ganhar massa',tom:'educativo e direto',n:'7',handle:'@yuri.tomazz',nome:'Yuri Tomaz',linha:'hip',estilo:'bula',voz:'',covers:[],
  slides:[
   {t:'capa',k:'Hipertrofia',h:'O que realmente faz seu músculo crescer',b:'Bula do treino com 5 estudos revisados.'},
   {t:'item',k:'Para que serve a carga?',h:'Tensão mecânica é o sinal principal',b:'Quando a fibra produz força sob carga, ela converte essa tensão em sinais químicos que aumentam a síntese de proteínas.',ref:'Gonzalez AM et al. Sports Med, 2016. doi:10.1007/s40279-015-0450-4',reft:'Intramuscular anabolic signaling and endocrine response following resistance exercise: implications for muscle hypertrophy.'},
@@ -224,20 +230,21 @@ const SAMPLE={
  leg:'O pump é gostoso, mas não é ele que faz o músculo crescer.\n\nNesta bula do treino, cada orientação vem com o estudo que a sustenta: tensão mecânica, proximidade da falha, carga e amplitude.\n\nQual destes pontos você ainda não aplica no seu treino?\n\n#hipertrofia #musculacao #personaltrainer #treinobaseadoemevidencia #ciencianotreino'
 };
 const EXAMPLES=[
- {linha:'emag',h:'Déficit calórico sem passar fome'},
- {linha:'dor',h:'Dor no joelho no agachamento: o que fazer'},
- {linha:'perf',h:'Força para correr mais rápido'},
- {linha:'hip',h:'Quantas séries por semana?'},
- {linha:'emag',h:'Proteína: quanto você precisa'},
- {linha:'dor',h:'Lombar: treinar ou descansar?'},
- {linha:'perf',h:'Aquecimento que funciona'},
- {linha:'hip',h:'Descanso entre séries importa?'}
+ {linha:'emag',estilo:'rotulo',h:'Déficit calórico sem passar fome'},
+ {linha:'dor',estilo:'caixinha',h:'Dor no joelho no agachamento',b:'Posso agachar sentindo dor no joelho?'},
+ {linha:'perf',estilo:'estudo',h:'Força para correr mais rápido'},
+ {linha:'hip',estilo:'laudo',h:'Quantas séries por semana?'},
+ {linha:'emag',estilo:'laudo',h:'Proteína: quanto você precisa'},
+ {linha:'dor',estilo:'treino',h:'Treino para a lombar em casa'},
+ {linha:'perf',estilo:'treino',h:'Aquecimento que funciona'},
+ {linha:'hip',estilo:'estudo',h:'Descanso entre séries importa?'}
 ];
 const KEY='carrossel-v1';
 const $=id=>document.getElementById(id);
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.slides)||!S.slides.length||!S.bula)S=Object.assign(structuredClone(SAMPLE),{bula:1});
+if(!S.estilo)S.estilo='bula';
 if(!S.nome||S.nome==='Seu nome')S.nome='Yuri Tomaz';if(!S.handle||S.handle==='@seuperfil')S.handle='@yuri.tomazz';
 let sel=0,dl=null,resume=0,dlBusy=false,ask=null,pm=null;
 const hist=[],fut=[];
@@ -261,21 +268,17 @@ function lines(ctx,text,maxW){
  }
  return out;
 }
-function blk(ctx,text,f,wt,s,lh,maxW=W-PAD*2){ctx.font=`${wt} ${s}px ${f}`;const ls=lines(ctx,text,maxW);return{s,ls,h:ls.length*s*lh,lh,wt,f}}
-function fit(ctx,text,f,wt,start,min,maxH,lh,maxW){let b;for(let s=start;s>=min;s-=2){b=blk(ctx,text,f,wt,s,lh,maxW);if(b.h<=maxH)return b}return b||blk(ctx,text,f,wt,min,lh,maxW)}
+function blk(ctx,text,f,wt,s,lh,maxW=W-PAD*2){ctx.font=`${wt} ${s}px ${f}`;const ls=lines(ctx,text,maxW);return{s,ls,h:ls.length*s*lh,lh,wt,f,w:Math.max(0,...ls.map(l=>ctx.measureText(l).width)),mw:maxW}}
+function fit(ctx,text,f,wt,start,min,maxH,lh,maxW){let b;for(let s=start;s>=min;s-=2){b=blk(ctx,text,f,wt,s,lh,maxW);if(b.h<=maxH&&b.w<=b.mw+1)return b}return b||blk(ctx,text,f,wt,min,lh,maxW)}
 function put(ctx,b,y,color,x=PAD,strike){ctx.font=`${b.wt} ${b.s}px ${b.f}`;ctx.fillStyle=color;ctx.textBaseline='top';b.ls.forEach((l,i)=>{const ly=y+i*b.s*b.lh;ctx.fillText(l,x,ly);if(strike){ctx.fillRect(x,ly+b.s*.52,ctx.measureText(l).width,Math.max(4,b.s*.07))}});return y+b.h}
 function alpha(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function txt(ctx,t,x,y,font,color,align='left',base='alphabetic'){ctx.font=font;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline=base;ctx.fillText(t,x,y);ctx.textAlign='left'}
 function clipTxt(ctx,t,maxW){t=String(t||'');if(ctx.measureText(t).width<=maxW)return t;while(t.length>1&&ctx.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
-function paper(ctx){
- ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);
- for(const x of[W/3,W*2/3]){const g=ctx.createLinearGradient(x-10,0,x+10,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.045)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x-10,0,20,H)}
- const g=ctx.createLinearGradient(0,H/2-10,0,H/2+10);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.04)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,H/2-10,W,20);
-}
 function secNo(i){let n=0;for(let j=0;j<=i;j++){const t=S.slides[j].t;if(t!=='capa'&&t!=='refs')n++}return n}
 function refsAll(){const seen=new Set(),out=[];for(const s of S.slides){if(s.ref&&!seen.has(s.ref)){seen.add(s.ref);out.push(s)}}return out}
 function icon(ctx,x,y,r,ok,col){ctx.lineWidth=r*.2;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();if(ok){ctx.moveTo(x-r*.45,y);ctx.lineTo(x-r*.1,y+r*.38);ctx.lineTo(x+r*.5,y-r*.35)}else{ctx.moveTo(x-r*.38,y-r*.38);ctx.lineTo(x+r*.38,y+r*.38);ctx.moveTo(x+r*.38,y-r*.38);ctx.lineTo(x-r*.38,y+r*.38)}ctx.lineCap='round';ctx.stroke()}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
 const imgs={};
 function imgFor(src){if(!src)return null;let im=imgs[src];if(!im){im=imgs[src]=new Image();im.onload=()=>paintAll();im.src=src}return im.complete&&im.naturalWidth?im:null}
 function photo(ctx,src,x,y,w,h,col){
@@ -288,66 +291,163 @@ function photo(ctx,src,x,y,w,h,col){
  ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
  txt(ctx,'Imagem ilustrativa',x+w-14,y+h-14,`500 22px ${BF}`,'#ffffff','right');
 }
-function head(ctx,s,i,n,L){
- ctx.fillStyle=L.c;ctx.fillRect(0,0,W,76);
- txt(ctx,L.n.toUpperCase(),PAD,50,`700 28px ${BF}`,'#ffffff');
- txt(ctx,`${i+1} de ${n}`,W-PAD,50,`600 28px ${BF}`,'#ffffff','right');
- ctx.font=`700 32px ${TF}`;txt(ctx,clipTxt(ctx,S.nome||'',560),PAD,138,`700 32px ${TF}`,INK);
- ctx.font=`500 30px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',360),W-PAD,138,`500 30px ${BF}`,GREY,'right');
- ctx.fillStyle=INK;ctx.fillRect(PAD,164,W-2*PAD,2);
- let y=206;
- if(s.t!=='refs'){
-  const q=`${secNo(i)}. ${(s.k||TIPOS[s.t]).toUpperCase()}`;
-  const b=fit(ctx,q,BF,700,38,28,92,1.18);y=put(ctx,b,y,INK);
- }else{y=put(ctx,blk(ctx,(s.h||'Referências').toUpperCase(),BF,700,38,1.18),y,INK)}
- y+=14;ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,5);
- return y+40;
+/* shared brand pieces: these stay the same in every style */
+let EX=false;
+function brandRow(ctx,yb){
+ ctx.font=`700 32px ${TF}`;txt(ctx,clipTxt(ctx,S.nome||'',560),PAD,yb,ctx.font,INK);
+ ctx.font=`500 30px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',360),W-PAD,yb,ctx.font,GREY,'right');
+ ctx.fillStyle=INK;ctx.fillRect(PAD,yb+26,W-2*PAD,2);return yb+28;
 }
+function q(ctx,y,t,rule=5){const b=fit(ctx,String(t).toUpperCase(),BF,700,38,28,92,1.18);y=put(ctx,b,y,INK)+14;ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,rule);return y+40}
+function qText(s,i,num){return s.t==='refs'?(s.h||'Referências'):((num?`${secNo(i)}. `:'')+(s.k||TIPOS[s.t]))}
+function compTxt(){const refs=refsAll().length,cnt=S.slides.length;return EX?'Capa de exemplo':`${cnt} slides${refs?` · ${refs} ${refs>1?'estudos citados':'estudo citado'}`:''}`}
+function coverFoot(ctx,i,n,Ln,o={}){
+ const x0=o.x0||0,x1=o.x1||W;
+ ctx.fillStyle=Ln.c;ctx.fillRect(x0,1040,x1-x0,112);
+ txt(ctx,Ln.n.toUpperCase(),PAD,1110,`700 44px ${BF}`,'#ffffff');
+ txt(ctx,'Arraste para ler',W-PAD,1108,`600 32px ${BF}`,'#ffffff','right');
+ txt(ctx,'Conteúdo educativo baseado em evidência.',PAD,1214,`500 28px ${BF}`,GREY);
+ txt(ctx,'Não substitui avaliação individual.',PAD,1252,`500 28px ${BF}`,GREY);
+ if(o.barcode){
+  const hs=hash(o.barcode);let bx=W-PAD-230;ctx.fillStyle=INK;
+  for(let k=0;k<46&&bx<W-PAD;k++){const w=1+((hs>>>(k%28))&3);ctx.fillRect(bx,1196,w*2,80);bx+=w*2+3+((hs>>>(k%25))&1)*3}
+  txt(ctx,`${i+1} de ${n}`,W-PAD,1318,`600 24px ${BF}`,GREY,'right');
+ }else txt(ctx,`${i+1} de ${n}`,W-PAD,1252,`600 26px ${BF}`,GREY,'right');
+}
+function media(ctx,s,y,bottom,Ln,fallback){if(s.img&&bottom-y>160){photo(ctx,s.img,PAD,y,W-2*PAD,bottom-y,Ln.c);return}fallback()}
+function bubble(ctx,y,label,text,maxH,Ln){
+ const x=PAD,w=W-2*PAD;const t=fit(ctx,text||'',TF,700,54,30,Math.max(60,maxH-110),1.15,w-64);const h=Math.min(maxH,t.h+112);
+ ctx.fillStyle='#ffffff';rr(ctx,x,y,w,h,22);ctx.fill();
+ ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=Ln.c;ctx.fillRect(x,y,w,58);ctx.restore();
+ ctx.strokeStyle=INK;ctx.lineWidth=2.5;rr(ctx,x,y,w,h,22);ctx.stroke();
+ txt(ctx,String(label).toUpperCase(),x+32,y+40,`700 26px ${BF}`,'#ffffff');
+ put(ctx,t,y+82,INK,x+32);return y+h;
+}
+function band(ctx,Ln,i,n,label,x0=0,x1=W,top=0,h=76){ctx.fillStyle=Ln.c;ctx.fillRect(x0,top,x1-x0,h);const b=top+h/2+10;txt(ctx,label,PAD,b,`700 28px ${BF}`,'#ffffff');txt(ctx,`${i+1} de ${n}`,W-PAD,b,`600 28px ${BF}`,'#ffffff','right')}
+function cornerLabel(ctx,y,label,i,n,Ln){txt(ctx,label,PAD,y,`700 26px ${BF}`,Ln.c);txt(ctx,`${i+1} de ${n}`,W-PAD,y,`600 26px ${BF}`,GREY,'right')}
+
+/* ---------- styles ---------- */
+function folds(ctx){
+ for(const x of[W/3,W*2/3]){const g=ctx.createLinearGradient(x-10,0,x+10,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.045)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(x-10,0,20,H)}
+ const g=ctx.createLinearGradient(0,H/2-10,0,H/2+10);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.04)');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,H/2-10,W,20);
+}
+const STY={
+ bula:{n:'Bula do treino',sub:'Bula do treino com estudos revisados.',tipos:['item','mito','certo','ficha'],
+  quando:'explicar um tema amplo em perguntas e respostas: como funciona, para que serve, quanto fazer, mitos.',
+  guia:'cada slide responde uma pergunta como numa bula de remédio ("Para que serve?", "Como usar?"). Use pelo menos um "mito" ou "certo". Use "ficha" só se fizer sentido.',
+  paper(ctx){ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);folds(ctx)},
+  head(ctx,s,i,n,Ln){band(ctx,Ln,i,n,Ln.n.toUpperCase());brandRow(ctx,138);return q(ctx,206,qText(s,i,true))},
+  cover(ctx,s,i,n,Ln){
+   brandRow(ctx,118);let y=200;
+   if(s.k){txt(ctx,s.k,PAD,y,`700 38px ${BF}`,Ln.c,'left','top');y+=64}
+   y=put(ctx,fit(ctx,s.h,TF,800,150,78,s.img?330:470,.98),y,INK)+28;
+   y=put(ctx,fit(ctx,s.b,BF,500,48,34,120,1.25),y,GREY)+36;
+   media(ctx,s,y,986,Ln,()=>{const by=Math.max(y,860);ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(PAD,by,520,120);
+    txt(ctx,'COMPOSIÇÃO',PAD+24,by+42,`700 26px ${BF}`,INK);txt(ctx,compTxt(),PAD+24,by+88,`500 32px ${BF}`,GREY)});
+   coverFoot(ctx,i,n,Ln,{barcode:s.h||'x'});
+  }},
+ estudo:{n:'Estudo da semana',sub:'Um estudo, explicado para o seu treino.',tipos:['resumo','item','mito','certo'],
+  quando:'o tema é um estudo específico, uma descoberta recente ou "o que a ciência diz sobre X" que um único bom estudo responde.',
+  guia:'o carrossel inteiro explica UM estudo real: por que ele importa, quem participou, o que fizeram, o que encontraram e o que muda na prática. Use pelo menos dois slides "resumo".',
+  paper(ctx,Ln){ctx.fillStyle='#fbfbf8';ctx.fillRect(0,0,W,H);ctx.fillStyle=Ln.c;ctx.fillRect(0,0,16,H)},
+  head(ctx,s,i,n,Ln){cornerLabel(ctx,72,'ESTUDO DA SEMANA',i,n,Ln);brandRow(ctx,134);let y=196;
+   if(s.t==='refs')return q(ctx,y,qText(s,i));
+   y=put(ctx,fit(ctx,(s.k||TIPOS[s.t]).toUpperCase(),BF,700,34,26,84,1.2),y,Ln.c)+16;ctx.fillStyle=alpha(INK,.35);ctx.fillRect(PAD,y,W-2*PAD,2);return y+40},
+  cover(ctx,s,i,n,Ln){
+   brandRow(ctx,118);let y=192;
+   ctx.font=`700 30px ${BF}`;const tw=ctx.measureText('ESTUDO DA SEMANA').width+40;ctx.fillStyle=Ln.c;ctx.fillRect(PAD,y,tw,54);txt(ctx,'ESTUDO DA SEMANA',PAD+20,y+38,`700 30px ${BF}`,'#ffffff');y+=94;
+   y=put(ctx,fit(ctx,s.h,TF,800,128,72,s.img?320:380,.98),y,INK)+26;
+   y=put(ctx,fit(ctx,s.b,BF,500,44,32,110,1.25),y,GREY)+36;
+   media(ctx,s,y,1000,Ln,()=>{const r=refsAll()[0],ch=Math.min(300,1000-y);if(ch<150)return;const cy=1000-ch,cw=W-2*PAD;
+    ctx.fillStyle='#ffffff';ctx.fillRect(PAD,cy,cw,ch);ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(PAD,cy,cw,ch);ctx.fillStyle=Ln.c;ctx.fillRect(PAD,cy,12,ch);
+    txt(ctx,'O ESTUDO',PAD+40,cy+30,`700 24px ${BF}`,Ln.c,'left','top');
+    if(r&&!EX){put(ctx,fit(ctx,r.reft||r.ref,TF,700,38,24,ch-140,1.15,cw-80),cy+70,INK,PAD+40);ctx.font=`500 24px ${BF}`;txt(ctx,clipTxt(ctx,r.ref,cw-80),PAD+40,cy+ch-28,ctx.font,GREY)}
+    else txt(ctx,EX?'Capa de exemplo':'O estudo aparece aqui quando um slide tiver referência.',PAD+40,cy+80,`500 30px ${BF}`,GREY,'left','top')});
+   coverFoot(ctx,i,n,Ln);
+  }},
+ laudo:{n:'Laudo',sub:'Valores de referência com base em estudos.',tipos:['faixa','item','certo','mito'],
+  quando:'o tema gira em torno de números e doses: quanto, quantas vezes, quantas séries, quanto de proteína, de sono, de passos, de descanso.',
+  guia:'como um resultado de exame: mostra valores de referência (doses, faixas, frequências) apoiados por estudos. Use pelo menos dois slides "faixa".',
+  paper(ctx){ctx.fillStyle='#fdfdfb';ctx.fillRect(0,0,W,H);ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(44,44,W-88,H-88)},
+  head(ctx,s,i,n,Ln){band(ctx,Ln,i,n,'LAUDO · '+Ln.n.toUpperCase(),44,W-44,44,64);brandRow(ctx,160);let y=214;
+   if(s.t==='refs')return q(ctx,y,qText(s,i),3);
+   txt(ctx,'EXAME',PAD,y,`700 24px ${BF}`,Ln.c,'left','top');return q(ctx,y+34,s.k||TIPOS[s.t],3)},
+  cover(ctx,s,i,n,Ln){
+   const F=44;ctx.fillStyle=Ln.c;ctx.fillRect(F,F,W-2*F,100);txt(ctx,'LAUDO',PAD,F+72,`800 56px ${TF}`,'#ffffff');txt(ctx,Ln.n.toUpperCase(),W-PAD,F+64,`600 28px ${BF}`,'#ffffff','right');
+   let y=F+100;
+   const cell=(x,w,lab,val)=>{txt(ctx,lab,x,y+38,`600 24px ${BF}`,GREY);ctx.font=`700 34px ${TF}`;txt(ctx,clipTxt(ctx,val,w-24),x,y+82,ctx.font,INK)};
+   cell(PAD,W/2-PAD,'Responsável',S.nome||'');cell(W/2+24,W/2-PAD-24,'Instagram',S.handle||'');
+   ctx.fillStyle=INK;ctx.fillRect(F,y+106,W-2*F,2);ctx.fillRect(W/2,y,2,106);y+=146;
+   txt(ctx,'EXAME',PAD,y,`700 26px ${BF}`,Ln.c,'left','top');y+=40;
+   y=put(ctx,fit(ctx,s.h,TF,800,118,64,s.img?260:320,.98),y,INK)+30;
+   if(s.b){txt(ctx,'CONCLUSÃO',PAD,y,`700 26px ${BF}`,Ln.c,'left','top');y+=40;y=put(ctx,fit(ctx,s.b,BF,500,44,30,120,1.25),y,INK)+30}
+   media(ctx,s,y,1000,Ln,()=>{if(1000-y<70)return;const my=Math.max(y,930);ctx.fillStyle=alpha(INK,.35);ctx.fillRect(PAD,my,W-2*PAD,1.5);txt(ctx,'MÉTODO',PAD,my+24,`700 24px ${BF}`,GREY,'left','top');txt(ctx,compTxt(),PAD+120,my+20,`500 30px ${BF}`,INK,'left','top')});
+   coverFoot(ctx,i,n,Ln,{x0:45,x1:W-45});
+  }},
+ rotulo:{n:'Rótulo nutricional',sub:'O que tem no prato, sem achismo.',tipos:['tabela','item','mito','certo'],
+  quando:'o tema é alimentação: um prato, alimento, refeição, lanche, suplemento ou estratégia de dieta.',
+  guia:'decompõe pratos, alimentos ou estratégias de alimentação como um rótulo, ligando o prato ao treino. Use pelo menos um slide "tabela".',
+  paper(ctx){ctx.fillStyle='#f8f7f2';ctx.fillRect(0,0,W,H);ctx.strokeStyle=INK;ctx.lineWidth=8;ctx.strokeRect(48,48,W-96,H-96)},
+  head(ctx,s,i,n,Ln){brandRow(ctx,124);ctx.fillStyle=INK;ctx.fillRect(PAD,160,W-2*PAD,14);cornerLabel(ctx,218,Ln.n.toUpperCase(),i,n,Ln);ctx.fillStyle=INK;ctx.fillRect(PAD,236,W-2*PAD,2);return q(ctx,262,qText(s,i),8)},
+  cover(ctx,s,i,n,Ln){
+   brandRow(ctx,124);ctx.fillStyle=INK;ctx.fillRect(PAD,160,W-2*PAD,14);let y=204;
+   if(s.k){txt(ctx,s.k,PAD,y,`700 36px ${BF}`,Ln.c,'left','top');y+=58}
+   y=put(ctx,fit(ctx,s.h,TF,800,128,70,s.img?280:340,.98),y,INK)+22;
+   ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,3);y+=22;
+   if(s.b)y=put(ctx,fit(ctx,s.b,BF,500,42,30,110,1.25),y,INK)+22;
+   ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,10);y+=10;
+   media(ctx,s,y+16,1000,Ln,()=>{const rows=EX?[['Promessa milagrosa','0']]:[['Slides',String(S.slides.length)],['Estudos citados',String(refsAll().length)],['Promessa milagrosa','0']];
+    for(const[a,b]of rows){if(y+66>1000)break;txt(ctx,a,PAD,y+46,`700 34px ${BF}`,INK);txt(ctx,b,W-PAD,y+46,`800 36px ${TF}`,INK,'right');y+=66;ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,2)}});
+   coverFoot(ctx,i,n,Ln,{x0:52,x1:W-52});
+  }},
+ caixinha:{n:'Caixinha de perguntas',sub:'Você perguntou, a ciência responde.',tipos:['pergunta','item','mito'],
+  quando:'o tema é uma dúvida comum de aluno ou está escrito como pergunta ("posso...?", "é verdade que...?", "preciso...?").',
+  guia:'cada slide responde uma dúvida comum de alunos, de forma direta. Use principalmente slides "pergunta". Na capa, b é a pergunta principal como um aluno escreveria.',
+  paper(ctx,Ln){ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);ctx.fillStyle=alpha(Ln.c,.07);ctx.fillRect(0,0,W,H)},
+  head(ctx,s,i,n,Ln){brandRow(ctx,118);cornerLabel(ctx,192,'CAIXINHA DE PERGUNTAS',i,n,Ln);const y=236;return s.t==='pergunta'?y:q(ctx,y,qText(s,i))},
+  cover(ctx,s,i,n,Ln){
+   brandRow(ctx,118);let y=190;txt(ctx,'CAIXINHA DE PERGUNTAS',PAD,y,`700 34px ${BF}`,Ln.c,'left','top');y+=62;
+   y=put(ctx,fit(ctx,s.h,TF,800,120,64,s.img?280:300,.98),y,INK)+40;
+   media(ctx,s,y,1000,Ln,()=>{if(s.b&&1000-y>=190)bubble(ctx,y,'Pergunta de seguidor',s.b,1000-y,Ln)});
+   coverFoot(ctx,i,n,Ln);
+  }},
+ treino:{n:'Ficha de treino',sub:'Treino pronto para salvar e executar.',tipos:['ficha','item','certo'],
+  quando:'o tema pede um treino pronto para executar (ex.: "treino de glúteo em casa", "aquecimento para corrida").',
+  guia:'um treino pronto para salvar e executar. Use pelo menos um slide "ficha" e explique a escolha dos exercícios em "item" ou "certo".',
+  paper(ctx,Ln){ctx.fillStyle='#f5f4ee';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(22,24,28,.07)';for(let y=300;y<H-40;y+=60)ctx.fillRect(0,y,W,2);ctx.fillStyle=alpha(Ln.c,.6);ctx.fillRect(PAD-34,0,3,H);
+   ctx.fillStyle='#2b2e34';rr(ctx,W/2-150,-24,300,84,16);ctx.fill();ctx.fillStyle='#565b64';rr(ctx,W/2-90,-8,180,38,10);ctx.fill()},
+  head(ctx,s,i,n,Ln){brandRow(ctx,134);cornerLabel(ctx,206,'FICHA DE TREINO',i,n,Ln);return q(ctx,240,qText(s,i,true))},
+  cover(ctx,s,i,n,Ln){
+   brandRow(ctx,134);let y=196;txt(ctx,'FICHA DE TREINO',PAD,y,`700 36px ${BF}`,Ln.c,'left','top');y+=60;
+   y=put(ctx,fit(ctx,s.h,TF,800,136,72,s.img?300:340,.98),y,INK)+24;
+   if(s.b)y=put(ctx,fit(ctx,s.b,BF,500,44,32,110,1.25),y,GREY)+32;
+   media(ctx,s,y,1000,Ln,()=>{const cells=[['Objetivo',Ln.n],['Montado por',S.nome||''],['Slides',EX?'—':String(S.slides.length)],['Estudos citados',EX?'—':String(refsAll().length)]];
+    const cw=(W-2*PAD)/2,ch=100;if(1000-y<2*ch)return;const by=1000-2*ch;
+    cells.forEach(([a,b],k)=>{const x=PAD+(k%2)*cw,yy=by+Math.floor(k/2)*ch;ctx.fillStyle='#ffffff';ctx.fillRect(x,yy,cw,ch);ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.strokeRect(x,yy,cw,ch);txt(ctx,a.toUpperCase(),x+20,yy+34,`700 22px ${BF}`,Ln.c);ctx.font=`700 32px ${TF}`;txt(ctx,clipTxt(ctx,b,cw-40),x+20,yy+78,ctx.font,INK)})});
+   coverFoot(ctx,i,n,Ln);
+  }}
+};
+const ST=()=>STY[S.estilo]||STY.bula;
+
 function foot(ctx,s,L){
  if(!s.ref)return;
  ctx.fillStyle=alpha(INK,.35);ctx.fillRect(PAD,FOOT,W-2*PAD,1.5);
  txt(ctx,'Ref.',PAD,FOOT+48,`700 26px ${BF}`,L.c);
  const b=fit(ctx,s.ref,BF,500,26,20,100,1.3,W-2*PAD-70);put(ctx,b,FOOT+26,GREY,PAD+64);
 }
-function bottomFor(s){return s.ref?FOOT-36:H-80}
+function bottomFor(s){return s.ref?FOOT-36:H-90}
 let L={ts:92};
 function scale(){
  const items=S.slides.filter(s=>s.t==='item');let ts=92;
- for(;ts>56;ts-=4){if(items.every(s=>blk(ctx0,s.h,TF,800,ts,1.02).h<=330))break}
+ for(;ts>56;ts-=4){if(items.every(s=>{const b=blk(ctx0,s.h,TF,800,ts,1.02);return b.h<=330&&b.w<=b.mw+1}))break}
  return{ts};
 }
+const rowsOf=(d,re=/[;|]/)=>String(d||'').split('\n').map(l=>l.split(re).map(c=>c.trim())).filter(r=>r[0]);
 function draw(cv,s,i,n){
- const ctx=cv.getContext('2d');cv.width=W;cv.height=H;const Ln=line();
- ctx.textAlign='left';paper(ctx);
- if(s.t==='capa'){
-  txt(ctx,clipTxt((ctx.font=`700 34px ${TF}`,ctx),S.nome||'',600),PAD,118,`700 34px ${TF}`,INK);
-  ctx.font=`500 30px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',340),W-PAD,118,`500 30px ${BF}`,GREY,'right');
-  ctx.fillStyle=INK;ctx.fillRect(PAD,146,W-2*PAD,2);
-  let y=200;
-  if(s.k){txt(ctx,s.k,PAD,y,`700 38px ${BF}`,Ln.c,'left','top');y+=64}
-  const t=fit(ctx,s.h,TF,800,150,78,s.img?330:470,.98);
-  y=put(ctx,t,y,INK)+28;
-  const b=fit(ctx,s.b,BF,500,48,34,120,1.25);y=put(ctx,b,y,GREY)+36;
-  const boxB=1010;
-  if(s.img&&boxB-y>160){photo(ctx,s.img,PAD,y,W-2*PAD,boxB-y-24,Ln.c)}
-  else{
-   const refs=refsAll().length,cnt=S.slides.length;
-   const bx=PAD,by=Math.max(y,boxB-150),bw=520,bh=120;
-   ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(bx,by,bw,bh);
-   txt(ctx,'COMPOSIÇÃO',bx+24,by+42,`700 26px ${BF}`,INK);
-   txt(ctx,`${cnt} slides${refs?` · ${refs} ${refs>1?'estudos citados':'estudo citado'}`:''}`,bx+24,by+88,`500 32px ${BF}`,GREY);
-  }
-  ctx.fillStyle=Ln.c;ctx.fillRect(0,1040,W,112);
-  txt(ctx,Ln.n.toUpperCase(),PAD,1110,`700 44px ${BF}`,'#ffffff');
-  txt(ctx,'Arraste para ler',W-PAD,1108,`600 32px ${BF}`,'#ffffff','right');
-  txt(ctx,'Conteúdo educativo baseado em evidência.',PAD,1214,`500 28px ${BF}`,GREY);
-  txt(ctx,'Não substitui avaliação individual.',PAD,1252,`500 28px ${BF}`,GREY);
-  const hs=hash(s.h);let bx=W-PAD-230;ctx.fillStyle=INK;
-  for(let k=0;k<46&&bx<W-PAD;k++){const w=1+((hs>>>(k%28))&3);ctx.fillRect(bx,1196,w*2,80);bx+=w*2+3+((hs>>>(k%25))&1)*3}
-  txt(ctx,`${i+1} de ${n}`,W-PAD,1318,`600 24px ${BF}`,GREY,'right');
-  return;
- }
- let y=head(ctx,s,i,n,Ln);const bot=bottomFor(s);
+ const ctx=cv.getContext('2d');cv.width=W;cv.height=H;const Ln=line(),st=ST();
+ ctx.textAlign='left';st.paper(ctx,Ln);
+ if(s.t==='capa'){st.cover(ctx,s,i,n,Ln);return}
+ let y=st.head(ctx,s,i,n,Ln);const bot=bottomFor(s);
  if(s.t==='item'){
   y=put(ctx,blk(ctx,s.h,TF,800,L.ts,1.02),y,INK)+32;
   put(ctx,fit(ctx,s.b,BF,500,48,32,Math.max(80,bot-y),1.32),y,INK);
@@ -378,21 +478,59 @@ function draw(cv,s,i,n){
   if(cap)put(ctx,cap,chartB+28,GREY);
  }else if(s.t==='ficha'){
   y=put(ctx,fit(ctx,s.h,TF,800,72,48,170,1.04),y,INK)+30;
-  const rows=String(s.d||'').split('\n').map(l=>l.split(/[;|]/).map(c=>c.trim())).filter(r=>r.some(Boolean)).slice(0,8);
+  const rows=rowsOf(s.d).slice(0,8);
   const cap=s.b?fit(ctx,s.b,BF,500,32,24,90,1.28):null;const tb=bot-(cap?cap.h+24:0);
   if(rows.length){
    const nc=Math.max(...rows.map(r=>r.length)),first=W-2*PAD-(nc-1)*150,rh=Math.min(96,(tb-y)/rows.length);
    rows.forEach((r,k)=>{const ry=y+k*rh;
     if(k===0){ctx.fillStyle=INK;ctx.fillRect(PAD,ry,W-2*PAD,rh)}else if(k%2===0){ctx.fillStyle=alpha(Ln.c,.08);ctx.fillRect(PAD,ry,W-2*PAD,rh)}
-    for(let c=0;c<nc;c++){const x=c===0?PAD+18:PAD+first+(c-1)*150+12;ctx.font=`${k?600:700} ${k?32:28}px ${BF}`;txt(ctx,clipTxt(ctx,(r[c]||'')+(k===0?'':''),c===0?first-30:138),x,ry+rh/2,ctx.font,k?INK:'#ffffff','left','middle')}
+    for(let c=0;c<nc;c++){const x=c===0?PAD+18:PAD+first+(c-1)*150+12;ctx.font=`${k?600:700} ${k?32:28}px ${BF}`;txt(ctx,clipTxt(ctx,r[c]||'',c===0?first-30:138),x,ry+rh/2,ctx.font,k?INK:'#ffffff','left','middle')}
     ctx.fillStyle=alpha(INK,.3);ctx.fillRect(PAD,ry+rh-1,W-2*PAD,1)});
   }
   if(cap)put(ctx,cap,tb+24,GREY);
+ }else if(s.t==='resumo'){
+  y=put(ctx,fit(ctx,s.h,TF,800,68,44,180,1.04),y,INK)+30;
+  const rows=String(s.d||'').split('\n').map(l=>{const k=l.indexOf(':');return k>0&&k<40?{l:l.slice(0,k).trim(),v:l.slice(k+1).trim()}:{l:'',v:l.trim()}}).filter(r=>r.v).slice(0,5);
+  const bb=s.b?fit(ctx,s.b,TF,700,44,28,170,1.15):null;const avail=bot-y-(bb?bb.h+96:0);
+  let fs=40,bl=[];for(;fs>=24;fs-=2){bl=rows.map(r=>blk(ctx,r.v,BF,600,fs,1.25));if(bl.reduce((a,b,k)=>a+b.h+(rows[k].l?fs*.8+10:0)+28,0)<=avail)break}
+  fs=Math.max(fs,24);
+  rows.forEach((r,k)=>{if(r.l){txt(ctx,r.l.toUpperCase(),PAD,y,`700 ${Math.round(fs*.7)}px ${BF}`,Ln.c,'left','top');y+=fs*.8+10}y=put(ctx,bl[k],y,INK)+28});
+  if(bb){y=Math.max(y,bot-bb.h-80);ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,3);txt(ctx,'NA PRÁTICA',PAD,y+20,`700 26px ${BF}`,Ln.c,'left','top');put(ctx,bb,y+62,INK)}
+ }else if(s.t==='faixa'){
+  y=put(ctx,fit(ctx,s.h,TF,800,72,46,190,1.04),y,INK)+34;
+  const rows=rowsOf(s.d).slice(0,6);
+  const cap=s.b?fit(ctx,s.b,BF,500,32,24,100,1.28):null;const tb=bot-(cap?cap.h+24:0);
+  const rh=Math.min(150,(tb-y)/Math.max(1,rows.length));
+  rows.forEach((r,k)=>{const ry=y+k*rh;ctx.font=`800 46px ${TF}`;const val=clipTxt(ctx,r[1]||'',520);const vw=ctx.measureText(val).width;
+   txt(ctx,val,W-PAD,ry+50,ctx.font,Ln.c,'right');
+   ctx.font=`700 36px ${BF}`;const lab=clipTxt(ctx,r[0],W-2*PAD-vw-60);const lw=ctx.measureText(lab).width;txt(ctx,lab,PAD,ry+50,ctx.font,INK);
+   ctx.fillStyle=alpha(INK,.45);for(let x=PAD+lw+16;x<W-PAD-vw-16;x+=14)ctx.fillRect(x,ry+44,4,4);
+   if(r[2]&&rh>90){ctx.font=`500 28px ${BF}`;txt(ctx,clipTxt(ctx,r[2],W-2*PAD),PAD,ry+94,ctx.font,GREY)}
+   ctx.fillStyle=alpha(INK,.25);ctx.fillRect(PAD,ry+rh-14,W-2*PAD,1.5)});
+  if(!rows.length)txt(ctx,'Escreva os valores, um por linha: Item; valor; observação.',PAD,y,`500 32px ${BF}`,GREY,'left','top');
+  if(cap)put(ctx,cap,tb+24,GREY);
+ }else if(s.t==='tabela'){
+  y=put(ctx,fit(ctx,s.h,TF,800,68,44,170,1.04),y,INK)+20;
+  ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,10);y+=10;
+  const rows=rowsOf(s.d).slice(0,9);
+  const cap=s.b?fit(ctx,s.b,BF,500,30,22,100,1.28):null;const tb=bot-(cap?cap.h+30:0)-10;
+  const rh=Math.min(84,(tb-y)/Math.max(1,rows.length)),fs=Math.round(Math.min(36,rh*.46));
+  rows.forEach((r,k)=>{const ry=y+k*rh,sub=/^[-–]/.test(r[0]),lab=r[0].replace(/^[-–]\s*/,''),ind=sub?44:0;
+   ctx.font=`${sub?500:700} ${fs}px ${BF}`;txt(ctx,clipTxt(ctx,lab,600-ind),PAD+ind,ry+rh/2,ctx.font,INK,'left','middle');
+   txt(ctx,clipTxt(ctx,r[1]||'',300),W-PAD,ry+rh/2,ctx.font,INK,'right','middle');
+   const th=k===0&&/^por[cç][aã]o/i.test(lab)?6:2;ctx.fillStyle=INK;ctx.fillRect(PAD+ind,ry+rh-th,W-2*PAD-ind,th)});
+  y+=rows.length*rh;ctx.fillStyle=INK;ctx.fillRect(PAD,y,W-2*PAD,10);
+  if(!rows.length)txt(ctx,'Escreva as linhas: Item; quantidade.',PAD,y+30,`500 32px ${BF}`,GREY,'left','top');
+  if(cap)put(ctx,cap,Math.max(y+30,tb+30),GREY);
+ }else if(s.t==='pergunta'){
+  y=bubble(ctx,y,s.k||'Pergunta de seguidor',s.h||'',Math.min(420,(bot-y)*.5),Ln)+44;
+  txt(ctx,'RESPOSTA',PAD,y,`700 30px ${BF}`,Ln.c,'left','top');y+=52;
+  put(ctx,fit(ctx,s.b,BF,500,46,28,Math.max(60,bot-y),1.3),y,INK);
  }else if(s.t==='cta'){
   y=put(ctx,fit(ctx,s.h,TF,800,104,60,300,1.0),y,INK)+30;
   const bx=PAD,bh=250,by=bot-bh;
   put(ctx,fit(ctx,s.b,BF,500,48,32,Math.max(70,by-40-y),1.3),y,INK);
-  ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(bx,by,W-2*PAD,bh);
+  ctx.fillStyle=PAPER;ctx.fillRect(bx,by,W-2*PAD,bh);ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(bx,by,W-2*PAD,bh);
   txt(ctx,'DIZERES LEGAIS',bx+28,by+48,`700 26px ${BF}`,Ln.c);
   ctx.font=`800 52px ${TF}`;txt(ctx,clipTxt(ctx,S.nome||'',W-2*PAD-56),bx+28,by+112,`800 52px ${TF}`,INK);
   ctx.font=`600 36px ${BF}`;txt(ctx,clipTxt(ctx,S.handle||'',W-2*PAD-56),bx+28,by+164,`600 36px ${BF}`,INK);
@@ -401,7 +539,7 @@ function draw(cv,s,i,n){
   const rs=refsAll();
   if(!rs.length){txt(ctx,'Nenhuma referência nos slides ainda.',PAD,y,`500 34px ${BF}`,GREY,'left','top');return}
   const text=rs.map((r,k)=>`${k+1}. ${r.ref.replace(/\. doi:/,'.\ndoi:')}${r.reft?`\n${r.reft}`:''}`).join('\n\n');
-  let fs=32;for(;fs>18;fs-=1){if(blk(ctx,text,BF,500,fs,1.28).h<=H-60-y)break}
+  let fs=32;for(;fs>18;fs-=1){if(blk(ctx,text,BF,500,fs,1.28).h<=H-70-y)break}
   rs.forEach((r,k)=>{y=put(ctx,blk(ctx,`${k+1}. ${r.ref.replace(/\. doi:/,'.  doi:')}`,BF,700,fs,1.28),y,INK);if(r.reft)y=put(ctx,blk(ctx,r.reft,BF,500,fs,1.28),y,GREY);y+=fs*.9});
   return;
  }
@@ -437,7 +575,7 @@ function paintEdited(i){
 }
 /* feed preview */
 const exUrls=[];let exKey='';
-function exCover(e){const cv=document.createElement('canvas');const keep=S.linha;S.linha=e.linha;draw(cv,{t:'capa',k:line(e.linha).n,h:e.h,b:'Bula do treino com estudos revisados.'},0,8);S.linha=keep;const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
+function exCover(e){const cv=document.createElement('canvas');const keep=[S.linha,S.estilo];S.linha=e.linha;S.estilo=e.estilo;EX=true;try{draw(cv,{t:'capa',k:line(e.linha).n,h:e.h,b:e.b||STY[e.estilo].sub},0,8)}finally{EX=false;[S.linha,S.estilo]=keep}const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
 function feed(){
  clearTimeout(ft);ft=setTimeout(()=>{
   const k=S.nome+'|'+S.handle;
@@ -455,7 +593,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ICON={left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function alt(s,i){return`Slide ${i+1}: ${s.h||TIPOS[s.t]}`}
-function theme(){const L=line();document.documentElement.style.setProperty('--tarja',L.c);$('sub').textContent=`Bula do treino${S.nome?` · ${S.nome}`:''}`}
+function theme(){const L=line();document.documentElement.style.setProperty('--tarja',L.c);$('sub').textContent=`${ST().n}${S.nome?` · ${S.nome}`:''}`;$('est2').value=S.estilo}
 function renderLines(){$('lines').innerHTML=LINES.map(l=>`<button type="button" data-l="${l.id}" aria-pressed="${l.id===line().id}"><i style="--c:${l.c}"></i>${l.n}</button>`).join('');theme()}
 function renderStrip(){
  $('strip').innerHTML=S.slides.map((s,i)=>`<figure data-i="${i}" aria-current="${i===sel}"><button type="button" class="sel-btn" data-sel="${i}" aria-label="Editar ${esc(alt(s,i))}"><img alt="${esc(alt(s,i))}"${urls[i]?` src="${urls[i]}"`:''}></button><figcaption><span>${i+1} · ${TIPOS[s.t]||''}</span><button type="button" data-dl="${i}">Baixar</button></figcaption></figure>`).join('');
@@ -489,9 +627,10 @@ function renderFields(){
  }
  $('fields').innerHTML=h;markSel();
 }
-function renderAddT(){$('addt').innerHTML=Object.entries(TIPOS).filter(([k])=>k!=='capa').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
-function renderForm(){for(const id of['tema','pub','tom','n','handle','nome','voz','leg'])$(id).value=S[id==='leg'?'leg':id]||'';if(!S.n)$('n').value='7'}
-function full(){sel=Math.max(0,Math.min(sel,S.slides.length-1));renderLines();renderStrip();renderFields();paintAll();$('samp').hidden=!isSample();save()}
+function renderAddT(){const pref=ST().tipos;const ks=[...pref,...Object.keys(TIPOS).filter(k=>k!=='capa'&&!pref.includes(k))];$('addt').innerHTML=ks.map(k=>`<option value="${k}">${TIPOS[k]}</option>`).join('')}
+function renderStyles(){const o=Object.entries(STY).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('estilo').innerHTML=`<option value="auto">Automático: o Claude estuda o tema e escolhe</option>${o}`;$('est2').innerHTML=o}
+function renderForm(){for(const id of['tema','pub','tom','n','handle','nome','voz','leg'])$(id).value=S[id==='leg'?'leg':id]||'';if(!S.n)$('n').value='7';$('estilo').value=S.estiloGen||'auto'}
+function full(){sel=Math.max(0,Math.min(sel,S.slides.length-1));renderLines();renderAddT();renderStrip();renderFields();paintAll();$('samp').hidden=!isSample();save()}
 let rt=0;function later(fn){clearTimeout(rt);rt=setTimeout(()=>{fn();save()},200)}
 
 /* select */
@@ -540,10 +679,12 @@ $('fields').addEventListener('click',e=>{
  const nb=$('fields').querySelector(`[data-a="${a}"]:not(:disabled)`);if(nb)nb.focus();
 });
 $('add').onclick=()=>{snap();const A=S.slides,t=$('addt').value;let pos=A.length;while(pos>1&&(A[pos-1].t==='refs'||A[pos-1].t==='cta')&&t!=='refs')pos--;
- const base={item:{k:'Nova pergunta?',h:'Resposta curta',b:'Explicação.'},mito:{k:'É verdade?',h:'O mito aqui',b:'O que a evidência mostra.'},certo:{k:'Como fazer?',h:'O jeito errado',b:'O jeito certo'},dado:{k:'O que o estudo mediu?',h:'Título do gráfico',d:'Grupo A: 10\nGrupo B: 14',b:'Escreva de onde vêm os números.'},ficha:{k:'Como fica no treino?',h:'Exemplo de posologia',d:'Exercício; Séries; Reps; Reserva\nExercício 1; 3; 8 a 12; 1 a 2',b:''},cta:{k:'O que fazer agora?',h:'Salve este post',b:'Mande para quem precisa ver.'},refs:{h:'Referências'}}[t]||{};
+ const base={item:{k:'Nova pergunta?',h:'Resposta curta',b:'Explicação.'},mito:{k:'É verdade?',h:'O mito aqui',b:'O que a evidência mostra.'},certo:{k:'Como fazer?',h:'O jeito errado',b:'O jeito certo'},dado:{k:'O que o estudo mediu?',h:'Título do gráfico',d:'Grupo A: 10\nGrupo B: 14',b:'Escreva de onde vêm os números.'},ficha:{k:'Como fica no treino?',h:'Exemplo de posologia',d:'Exercício; Séries; Reps; Reserva\nExercício 1; 3; 8 a 12; 1 a 2',b:''},resumo:{k:'O que fizeram',h:'Título desta parte',d:'Quem participou: ...\nO que fizeram: ...',b:'O que isso muda no seu treino.'},faixa:{k:'Quanto fazer?',h:'Valores de referência',d:'Item; valor; observação',b:''},tabela:{k:'O que tem no prato?',h:'Nome do prato',d:'Porção; 1 prato\nProteína; ...\n- de origem animal; ...',b:'Valores aproximados.'},pergunta:{k:'Pergunta de seguidor',h:'A dúvida do aluno?',b:'A resposta.'},cta:{k:'O que fazer agora?',h:'Salve este post',b:'Mande para quem precisa ver.'},refs:{h:'Referências'}}[t]||{};
  A.splice(pos,0,Object.assign({t},base));sel=pos;full();const f=$('f-h');if(f){f.focus();f.select()}};
 function restore(from,to){const p=from.pop();if(!p)return;to.push(JSON.stringify(S));S=JSON.parse(p);armed=true;renderForm();full();syncUR()}
 $('undo').onclick=()=>restore(hist,fut);$('redo').onclick=()=>restore(fut,hist);syncUR();
+$('est2').addEventListener('change',()=>{snap();S.estilo=$('est2').value;theme();renderAddT();paintAll();save()});
+$('estilo').addEventListener('change',()=>{S.estiloGen=$('estilo').value;save()});
 $('lines').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b||b.dataset.l===S.linha)return;snap();S.linha=b.dataset.l;renderLines();paintAll();save()});
 for(const id of['tema','pub','tom','n','voz'])$(id).addEventListener('input',()=>{S[id]=$(id).value;save()});
 for(const id of['nome','handle']){$(id).addEventListener('focus',()=>{armed=true});$(id).addEventListener('input',()=>{if(armed){snap();armed=false}S[id]=$(id).value;theme();later(()=>{paintAll();feed()})})}
@@ -594,60 +735,106 @@ async function pubmed(s){
 function msg(t,err,undo){const m=$('msg');m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=()=>{restore(hist,fut);msg('Carrossel anterior de volta.')};m.append(b)}}
 const clip=(v,m)=>String(v??'').replace(/\s+\n/g,'\n').trim().slice(0,m);
 function coverThumb(){const cv=document.createElement('canvas');draw(cv,S.slides[0],0,S.slides.length);const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
+const TDESC={
+ item:'"item": k = a pergunta da seção ("Para que serve?", "Quanto fazer?"), até 40; h = resposta curta até 60; b = explicação até 200.',
+ mito:'"mito": k = pergunta; h = o mito como as pessoas falam, até 70; b = o que a evidência mostra, até 180.',
+ certo:'"certo": k = pergunta; h = o jeito errado, até 80; b = o jeito certo, até 90.',
+ ficha:'"ficha": k = pergunta; h = título; d = tabela com colunas separadas por ";" e a primeira linha de cabeçalho (Exercício; Séries; Reps; Descanso), até 6 linhas; b = observação curta.',
+ resumo:'"resumo": k = a parte do estudo ("Quem participou", "O que fizeram", "O que encontraram"), até 40; h = título até 60; d = 2 a 4 linhas no formato "Rótulo: texto", cada texto até 90; b = o que isso muda na prática, até 140.',
+ faixa:'"faixa": k = pergunta; h = título até 60; d = 2 a 5 linhas "Item; valor recomendado; observação curta" (ex.: "Proteína; 1,6 g/kg/dia; para quem treina força"), só com valores apoiados por estudos; b = observação até 120.',
+ tabela:'"tabela": k = pergunta; h = nome do prato ou alimento, até 50; d = 3 a 7 linhas "Item; quantidade" (a primeira pode ser "Porção; ..."; comece com "-" para subitem), com valores aproximados de tabelas de composição de alimentos como a TACO; b = observação até 120, dizendo que os valores são aproximados quando houver números.',
+ pergunta:'"pergunta": k = "Pergunta de seguidor" (nunca invente nomes nem @); h = a dúvida como um aluno escreveria, até 120; b = a resposta, até 260.'
+};
+function pickPrompt(tema,pub,comPm){
+ const est=Object.entries(STY).filter(([k])=>comPm||k!=='estudo').map(([k,v])=>`- ${k}: ${v.quando}`).join('\n');
+ return`Você é o editor de conteúdo de um personal trainer brasileiro que trabalha com treino baseado em evidência e com treino e nutrição juntos. Estude o tema e escolha o estilo de carrossel que melhor serve a ele, e o público.
+Tema: "${tema}"
+Para quem: ${pub}
+Estilos:
+${est}
+Públicos: hip (hipertrofia e estética), emag (emagrecimento e saúde), dor (dor e reabilitação), perf (performance e esporte).
+Responda só com JSON {"estilo":"","publico":"","motivo":"uma frase curta em português explicando por que esse estilo serve ao tema"}`;
+}
+function genPrompt(est,tema,pub,tom,n,L,voz,study){
+ const st=STY[est];
+ return`Você escreve carrosséis de Instagram para um personal trainer brasileiro que trabalha com treino baseado em evidência e com treino e nutrição juntos. Escreva em português do Brasil.
+Estilo "${st.n}": ${st.guia}
+Tema: "${tema}"
+Público: ${pub} (linha: ${L.n})
+Tom: ${tom}${voz}
+Crie exatamente ${n} slides. Tipos permitidos:
+- "capa" (só o primeiro): h = título até 48 caracteres; b = subtítulo até 90; k = 1 a 3 palavras.
+${st.tipos.map(t=>'- '+TDESC[t]).join('\n')}
+- "cta" (só o último): k = pergunta final; h = chamada até 45; b = até 120.
+Não use outros tipos.
+${study?`Escolha entre os estudos abaixo o que melhor responde ao tema e informe o índice em "estudo". Use SOMENTE o que está no RESUMO dele: não invente números, participantes nem resultados que não estejam no resumo; se o resumo não traz um dado, não o mencione.\n\n${study.map((a,j)=>`[${j}] ${a.title} (${a.types}) ${a.ref}\nRESUMO: ${a.abs}`).join('\n\n')}`:'Para cada slide que faz uma afirmação científica, inclua "q": uma busca curta para o PubMed, em inglês, de 2 a 4 termos-chave.'}
+Seja fiel à ciência do exercício e da nutrição, sem promessas exageradas, sem números inventados e sem emojis.
+Escreva também a legenda: 3 a 5 parágrafos curtos terminando com uma pergunta para os seguidores, e de 4 a 6 hashtags.
+Responda apenas com JSON: {${study?'"estudo":0,':''}"slides":[{"t":"capa","k":"","h":"","b":"","d":""${study?'':',"q":""'}}],"legenda":"","hashtags":["#exemplo"]}`;
+}
+function parseSlides(r,est){
+ const ok=['capa','cta',...STY[est].tipos];
+ const sl=(r&&Array.isArray(r.slides)?r.slides:[]).map((s,i,a)=>({t:ok.includes(s&&s.t)?s.t:(i===0?'capa':i===a.length-1?'cta':'item'),k:clip(s&&s.k,60),h:clip(s&&s.h,140),b:clip(s&&s.b,320),d:clip(s&&s.d,500),q:clip(s&&s.q,120)})).filter(s=>s.h||s.b).slice(0,12);
+ if(sl.length)sl[0].t='capa';
+ return sl;
+}
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();if(e.submitter&&e.submitter.id!=='gen')return;
  const tema=$('tema').value.trim();
  if(!tema){msg('Escreva um tema primeiro.',true);$('tema').focus();return}
  if(!ask){msg('O Claude ainda não está disponível nesta visualização. Você pode editar os slides à mão logo abaixo.',true);return}
- const n=+$('n').value,pub=$('pub').value.trim()||'pessoas que treinam',tom=$('tom').value,L=line(),usePm=$('usePm').checked&&!!pm;
+ const n=+$('n').value,pub=$('pub').value.trim()||'pessoas que treinam',tom=$('tom').value,usePm=$('usePm').checked&&!!pm;
  const voz=S.voz&&S.voz.trim()?`\nImite o jeito de escrever destas legendas do personal (vocabulário, ritmo, expressões), sem copiar frases:\n"""${S.voz.slice(0,3000)}"""`:'';
- const prompt=`Você escreve carrosséis de Instagram no formato "bula do treino" para um personal trainer brasileiro que trabalha com treino baseado em evidência e com treino e nutrição juntos. Escreva em português do Brasil.
-Tema: "${tema}"
-Público: ${pub} (linha: ${L.n})
-Tom: ${tom}${voz}
-Crie exatamente ${n} slides. Tipos permitidos:
-- "capa" (só o primeiro): h = título como nome de produto, até 48 caracteres; b = subtítulo até 90; k = 1 a 3 palavras.
-- "item": k = a pergunta da seção, como numa bula ("Para que serve?", "Quanto fazer?"), até 40; h = resposta curta até 60; b = explicação até 200.
-- "mito": k = pergunta; h = o mito como as pessoas falam, até 70; b = o que a evidência mostra, até 180.
-- "certo": k = pergunta; h = o jeito errado, até 80; b = o jeito certo, até 90.
-- "ficha": k = pergunta; h = título; d = tabela com colunas separadas por ";" e a primeira linha de cabeçalho (Exercício; Séries; Reps; Reserva), até 5 linhas; b = observação curta.
-- "cta" (só o último): k = pergunta final; h = chamada até 45; b = até 120.
-Use pelo menos um "mito" ou "certo". Use "ficha" só se fizer sentido para o tema. Não use outros tipos.
-Para cada slide que faz uma afirmação científica, inclua "q": uma busca curta para o PubMed, em inglês, de 2 a 4 termos-chave.
-Seja fiel à ciência do exercício e da nutrição, sem promessas exageradas, sem números inventados e sem emojis.
-Escreva também a legenda: 3 a 5 parágrafos curtos terminando com uma pergunta para os seguidores, e de 4 a 6 hashtags.
-Responda apenas com JSON: {"slides":[{"t":"capa","k":"","h":"","b":"","d":"","q":""}],"legenda":"","hashtags":["#exemplo"]}`;
- const btn=$('gen');btn.disabled=true;btn.textContent='Gerando…';msg('O Claude está escrevendo os slides. Leva alguns segundos.');
+ let est=$('estilo').value,lin=S.linha,motivo='';
+ const btn=$('gen');btn.disabled=true;btn.textContent='Gerando…';
  try{
-  const r=await ask.json(prompt,{modelTier:'default'});
-  const ok=['capa','item','mito','certo','ficha','cta'];
-  let sl=(r&&Array.isArray(r.slides)?r.slides:[]).map((s,i,a)=>({t:ok.includes(s&&s.t)?s.t:(i===0?'capa':i===a.length-1?'cta':'item'),k:clip(s&&s.k,60),h:clip(s&&s.h,120),b:clip(s&&s.b,320),d:clip(s&&s.d,500),q:clip(s&&s.q,120)})).filter(s=>s.h||s.b).slice(0,12);
+  if(est==='auto'){
+   msg('O Claude está estudando o tema para escolher o estilo…');
+   try{const p=await ask.json(pickPrompt(tema,pub,usePm),{modelTier:'quick'});
+    if(p&&STY[p.estilo])est=p.estilo;if(p&&LINES.some(l=>l.id===p.publico))lin=p.publico;motivo=clip(p&&p.motivo,180)}
+   catch(err){if(err&&err.code==='not_granted')throw err}
+   if(!STY[est])est='bula';
+  }
+  if(est==='estudo'&&!usePm){est='bula';motivo='O Estudo da semana precisa da busca no PubMed ligada; usei a Bula.'}
+  let study=null;
+  if(est==='estudo'){
+   msg('Procurando no PubMed o melhor estudo sobre o tema…');
+   try{study=(await pmSearch(await queryFor({h:tema,b:pub}),6)).filter(a=>a.abs)}catch(err){study=[]}
+   if(!study.length){study=null;est='bula';motivo='Não achei no PubMed um estudo com resumo para este tema; usei a Bula.'}
+  }
+  const L=line(lin);
+  msg(`Estilo: ${STY[est].n} · ${L.n}. O Claude está escrevendo os slides…`);
+  const r=await ask.json(genPrompt(est,tema,pub,tom,n,L,voz,study),{modelTier:'default'});
+  const sl=parseSlides(r,est);
   if(!sl.length)throw{message:'vazio'};
-  if(usePm){
+  if(study){
+   const a=study[Math.max(0,Math.min(study.length-1,+r.estudo||0))];
+   sl.forEach(s=>{if(s.t!=='capa'&&s.t!=='cta'){s.ref=a.ref;s.reft=a.title}});
+  }else if(usePm){
    const todo=sl.map((s,i)=>[s,i]).filter(([s])=>s.q&&s.t!=='capa'&&s.t!=='cta');
    const cands={};
    for(let k=0;k<todo.length;k++){const[s,i]=todo[k];msg(`Buscando estudos no PubMed: slide ${i+1} (${k+1} de ${todo.length})…`);try{cands[i]=await pmSearch(s.q,3)}catch(err){cands[i]=[]}}
    const withC=Object.entries(cands).filter(([,v])=>v.length);
    if(withC.length){
     msg('Conferindo se os estudos sustentam cada slide…');
-    const pack=withC.map(([i,v])=>`SLIDE ${i}: k="${sl[i].k}" h="${sl[i].h}" b="${sl[i].b}"\n`+v.map((a,j)=>`  [${j}] ${a.title} (${a.types}) RESUMO: ${a.abs}`).join('\n')).join('\n\n');
-    const chk=await ask.json(`Você confere slides de treino contra resumos de estudos do PubMed. Para cada slide, escolha o estudo cujo RESUMO sustenta diretamente o que o slide diz, ou null se nenhum sustenta. Se o estudo escolhido disser algo diferente do slide, reescreva h e b (em português do Brasil, mesmos limites: h até 70, b até 200) para dizer só o que o resumo sustenta, sem inventar números. Responda só com JSON {"res":[{"slide":0,"pick":0,"h":"","b":""}]}, usando pick null quando nenhum serve.\n\n${pack}`,{modelTier:'default'});
+    const pack=withC.map(([i,v])=>`SLIDE ${i}: k="${sl[i].k}" h="${sl[i].h}" b="${sl[i].b}"${sl[i].d?` d="${sl[i].d}"`:''}\n`+v.map((a,j)=>`  [${j}] ${a.title} (${a.types}) RESUMO: ${a.abs}`).join('\n')).join('\n\n');
+    const chk=await ask.json(`Você confere slides de treino contra resumos de estudos do PubMed. Para cada slide, escolha o estudo cujo RESUMO sustenta diretamente o que o slide diz, ou null se nenhum sustenta. Se o estudo escolhido disser algo diferente do slide, reescreva h, b e, se existir, d (em português do Brasil, mesmo formato e limites: h até 70, b até 200) para dizer só o que o resumo sustenta, sem inventar números. Responda só com JSON {"res":[{"slide":0,"pick":0,"h":"","b":"","d":""}]}, usando pick null quando nenhum serve.\n\n${pack}`,{modelTier:'default'});
     for(const x of (chk&&Array.isArray(chk.res)?chk.res:[])){
      const i=+x.slide,v=cands[i];if(!v||x.pick==null||!v[+x.pick])continue;const a=v[+x.pick];
-     sl[i].ref=a.ref;sl[i].reft=a.title;if(x.h)sl[i].h=clip(x.h,120);if(x.b)sl[i].b=clip(x.b,320);
+     sl[i].ref=a.ref;sl[i].reft=a.title;if(x.h)sl[i].h=clip(x.h,140);if(x.b)sl[i].b=clip(x.b,320);if(x.d&&sl[i].d)sl[i].d=clip(x.d,500);
     }
    }
   }
-  sl.forEach(s=>delete s.q);
-  const nref=sl.filter(s=>s.ref).length;
+  sl.forEach(s=>{delete s.q;if(!s.d)delete s.d});
+  const nref=refsOf(sl);
   if(nref){const ci=sl.findIndex(s=>s.t==='cta');sl.splice(ci>=0?ci+1:sl.length,0,{t:'refs',h:'Referências'})}
   snap();
   try{if(!isSample()){S.covers=[coverThumb(),...(S.covers||[])].slice(0,8)}}catch(err){}
-  S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;
+  S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;S.estilo=est;S.linha=lin;
   const tags=Array.isArray(r.hashtags)?r.hashtags.map(h=>clip(h,40)).filter(Boolean).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' '):'';
   S.leg=clip(r.legenda,2200)+(tags?'\n\n'+tags:'');
   $('leg').value=S.leg;sel=0;full();
-  msg(`Pronto: ${sl.length} slides${nref?`, ${nref} com estudo do PubMed`:''}. ${usePm?'Confira as referências antes de postar.':'Revise antes de postar.'}`,false,true);
+  msg(`Pronto: ${STY[est].n}, ${L.n}, ${sl.length} slides${nref?`, ${nref} ${nref>1?'estudos':'estudo'} do PubMed`:''}.${motivo?` ${motivo}`:''} ${usePm?'Confira as referências antes de postar.':'Revise antes de postar.'}`,false,true);
   $('strip').scrollTo({left:0});
  }catch(err){
   const c=err&&err.code;
@@ -656,9 +843,10 @@ Responda apenas com JSON: {"slides":[{"t":"capa","k":"","h":"","b":"","d":"","q"
   else msg('O Claude não devolveu slides desta vez. Tente de novo ou reescreva o tema.',true);
  }finally{btn.disabled=false;btn.textContent='Gerar com Claude'}
 });
+const refsOf=sl=>new Set(sl.filter(s=>s.ref).map(s=>s.ref)).size;
 
 /* boot */
-renderForm();renderAddT();full();feed();
+renderStyles();renderForm();full();feed();
 const fl=document.fonts?Promise.all(['800 100px "Schibsted Grotesk"','700 40px "Schibsted Grotesk"','500 40px "Archivo Narrow"','600 32px "Archivo Narrow"','700 40px "Archivo Narrow"'].map(f=>document.fonts.load(f))):Promise.resolve();
 fl.then(()=>{exKey='';paintAll();feed()},()=>{});
 const U=window.claude&&window.claude.use;
