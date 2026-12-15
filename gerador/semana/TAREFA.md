@@ -14,6 +14,10 @@ Toda semana esta tarefa escreve os carrosséis da semana do Yuri Tomaz (@yuri.to
 
 ## Passos
 
+0. **Antes de tudo, confira as ferramentas.**
+   - Sem as ferramentas do PubMed (`search_articles`, `get_article_metadata`): pare. Não escreva carrosséis sem elas e não use outra fonte no lugar. Termine dizendo que o conector PubMed precisa ser adicionado à tarefa agendada.
+   - Sem as ferramentas do claude-artifacts: faça tudo até o passo 6, pule o 7 e diga no resumo final que o JSON ficou só no repositório.
+
 1. **Regras do app.** Rode `node gerador/semana/semana.js regras` e siga o que ele imprime: estilos, tipos de slide permitidos em cada estilo, limites de caracteres e regras de escrita. Elas são lidas do próprio app, então valem mais do que qualquer exemplo daqui.
 
 2. **O que já saiu.** Leia o `semana.json` atual do artifact (ferramenta `read_file` do servidor claude-artifacts, caminho `semana.json`). Se não existir, comece com histórico vazio. Pegue `historico` (temas de semanas anteriores) para não repetir tema nem ângulo.
