@@ -7,198 +7,223 @@
 <meta name="claude:search" content="Ferramenta para criar carrosséis de Instagram de um personal trainer em seis estilos (bula do treino, estudo da semana, laudo, rótulo nutricional, caixinha de perguntas e ficha de treino). Você digita um tema, o Claude escolhe o melhor estilo, escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=Archivo+Narrow:wght@500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#141518);--ink:light-dark(#16181c,#eceee9);--mute:light-dark(#4d525a,#a8adb4);--line:light-dark(#c9ccc4,#33363c);--card:light-dark(#ffffff,#1d1f23);--tarja:#b3122e;--on:#ffffff;--focus:light-dark(#16181c,#f2f3ee);--warn:light-dark(#a3260f,#ff9b85)}
+:root{color-scheme:light dark;
+--ink:light-dark(#1c1b19,#eceae6);--mute:light-dark(#5e5a54,#a6a29b);--line:light-dark(rgba(28,27,25,.13),rgba(236,234,230,.13));--line2:light-dark(rgba(28,27,25,.24),rgba(236,234,230,.26));
+--g-main:light-dark(#fbfaf8,#1a1a1b);--g-alt:light-dark(#efede9,#111112);--field:light-dark(#ffffff,#222224);
+--tarja:#b3122e;--action:var(--tarja);--warn:light-dark(#a3260f,#ff9b85);
+--r-sm:8px;--r-md:12px;--ease:cubic-bezier(.2,.8,.2,1);
+--ui:"Host Grotesk",system-ui,sans-serif;--top:60px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Archivo Narrow","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
-::selection{background:var(--tarja);color:#fff}
-input,textarea{caret-color:var(--tarja)}
-.band{padding-block:clamp(22px,3.4vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
+body{margin:0;background:var(--g-alt);color:var(--ink);font:400 16px/1.5 var(--ui)}
+::selection{background:var(--action);color:#fff}
 p{margin:0;text-wrap:pretty}
-.tarja{background:var(--tarja);color:#fff;padding-block:18px 20px;transition:background .3s}
-.tarja .wrap{display:flex;gap:6px 24px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
-h1{font:800 clamp(34px,5.6vw,60px)/1 "Schibsted Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
-.tarja p{font-weight:600;font-size:17px;opacity:.92}
-h2{font:700 22px/1.2 "Archivo Narrow","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0;padding-bottom:8px;border-bottom:3px solid var(--ink)}
-.sec{border-bottom:1px solid var(--line)}
-.head{display:flex;gap:12px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:16px}
-.head h2{flex:1 1 280px}
-.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
-form{display:grid;gap:10px;margin-top:16px;max-width:900px}
-.go{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
-.go label{flex:1 1 280px}
-.go label.est{flex:1 1 240px;max-width:380px}
-.row{display:flex;flex-wrap:wrap;gap:10px}
-.row>label{flex:1 1 180px}
-label{display:grid;gap:4px;font-size:15px;font-weight:600;color:var(--mute)}
-input,select,textarea{font:inherit;font-size:16px;font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:500;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px;width:100%}
-textarea{resize:vertical;line-height:1.4}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-button,.btn{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-button:hover:not(:disabled){background:var(--bg)}
-button:disabled{opacity:.4;cursor:default}
-button.pri{background:var(--ink);color:var(--bg)}
-button.pri:hover:not(:disabled){background:var(--ink);opacity:.88}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.012em;line-height:1.2}
+h2{font-size:20px}
+h3{font-size:16px}
+:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:10;height:var(--top);display:flex;align-items:center;gap:16px;padding:0 max(16px,env(safe-area-inset-left));background:var(--g-main);border-bottom:1px solid var(--line)}
+.mark{display:flex;align-items:center;gap:10px;min-width:0}
+.mark i{width:14px;height:14px;background:var(--action);flex:none;transition:background .3s var(--ease)}
+.mark h1{font-size:16px;white-space:nowrap}
+.mark p{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sp{flex:1}
+
+/* layout */
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+.pane{background:var(--g-main);padding:24px max(16px,env(safe-area-inset-left))}
+.stage{padding:20px max(16px,env(safe-area-inset-left)) 24px;display:grid;gap:16px;align-content:start}
+@media(min-width:1100px){
+ .app{grid-template-columns:340px minmax(0,1fr) 400px;height:calc(100dvh - var(--top))}
+ .app>*{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .pane{padding:24px}
+ .compose{border-right:1px solid var(--line)}
+ .inspect{border-left:1px solid var(--line)}
+ .stage{padding:20px 32px 28px;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}
+}
+
+/* text and fields */
+label,.lab{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--ink)}
+input,select,textarea{font:400 16px/1.4 var(--ui);color:var(--ink);background:var(--field);border:1px solid var(--line2);border-radius:var(--r-sm);padding:10px 12px;min-height:44px;width:100%;transition:border-color .14s var(--ease),box-shadow .14s var(--ease)}
+textarea{resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--action);box-shadow:0 0 0 3px color-mix(in srgb,var(--action) 22%,transparent)}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+.help,.note{font-size:14px;color:var(--mute);font-weight:400}
+.stack{display:grid;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row>label{flex:1 1 140px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--action);margin:0}
+details>summary{cursor:pointer;font-size:15px;font-weight:500;min-height:40px;display:flex;align-items:center;gap:8px;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s var(--ease)}
+details[open]>summary::before{transform:rotate(45deg)}
+details .row,details .stack{margin-top:8px}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+
+/* buttons: one filled primary, one outline secondary */
+button,.btn{font:500 15px/1 var(--ui);min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--g-main);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .12s var(--ease),background-color .12s var(--ease),border-color .12s var(--ease)}
+button.pri{background:var(--action);border-color:var(--action);color:#fff}
+@media(hover:hover) and (pointer:fine){
+ button:hover:not(:disabled),.btn:hover{transform:translateY(-1px);border-color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,var(--g-main));transition-duration:.15s}
+ button.pri:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 14%,var(--action));border-color:color-mix(in srgb,var(--ink) 14%,var(--action))}
+}
+button:active:not(:disabled),.btn:active{transform:translateY(1px) scale(.985);transition-duration:.09s}
+button:disabled{opacity:.45;cursor:default}
 button.ic{padding:0;width:44px}
-svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-details{font-size:16px}
-summary{cursor:pointer;font-weight:700;min-height:40px;display:inline-flex;align-items:center}
-details .row{margin-top:6px}
-.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600}
-.chk input{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
-#msg{font-size:16px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button.wide{width:100%}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* compose */
+#msg{font-size:15px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #msg:empty{display:none}
 #msg.err{color:var(--warn)}
-#msg button{min-height:36px;font-size:15px}
+#msg button{min-height:36px;font-size:14px}
+.plan{display:grid;gap:8px;margin-top:12px}
+.plan button{display:grid;justify-items:start;justify-content:stretch;text-align:left;gap:4px;padding:12px 14px;min-height:0;font-weight:400;line-height:1.35;border-color:var(--line)}
+.plan small{font-size:13px;font-weight:500;color:var(--mute);display:flex;gap:8px;align-items:center}
+.plan small::before{content:"";width:10px;height:10px;flex:none;background:var(--c)}
+.plan b{font-size:16px;font-weight:500}
+.plan span{font-size:14px;color:var(--mute)}
+
+/* stage */
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.bar label{flex:0 1 220px}
 .lines{display:flex;gap:6px;flex-wrap:wrap}
-.lines button{padding:0 12px 0 0;overflow:hidden;font-weight:600;gap:10px}
-.lines button i{display:block;width:14px;align-self:stretch;background:var(--c)}
-.lines button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
-.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 8px 12px;margin-inline:-8px;scroll-padding-inline:8px;scrollbar-width:thin}
-.strip figure{flex:0 0 min(240px,62vw);margin:0;scroll-snap-align:start}
-.strip .sel-btn{display:block;width:100%;padding:0;border:0;background:none;min-height:0;border-radius:0}
-.strip img{width:100%;aspect-ratio:4/5;display:block;background:var(--card);box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 22px -10px rgba(0,0,0,.45)}
-.strip figure[aria-current=true] img{outline:4px solid var(--ink);outline-offset:3px}
-.strip figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:var(--mute)}
-.strip figcaption button{min-height:40px;font-size:15px;padding:0 12px}
-.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.dl .note{flex:1 1 260px}
-.note{font-size:15px;color:var(--mute)}
+.lines button{min-height:40px;padding:0 12px;font-weight:400;font-size:14px;gap:8px;border-color:var(--line)}
+.lines button i{width:10px;height:10px;background:var(--c);flex:none}
+.lines button[aria-pressed=true]{border-color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--ink)}
+#big{display:block;width:min(100%,560px);aspect-ratio:4/5;justify-self:center;border-radius:4px;background:var(--field);box-shadow:0 1px 2px rgba(0,0,0,.08),0 18px 40px -18px rgba(0,0,0,.35)}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 4px 8px;margin-inline:-4px;scrollbar-width:thin}
+.strip figure{flex:0 0 92px;margin:0;scroll-snap-align:start}
+.strip .sel-btn{display:block;width:100%;padding:0;border:0;background:none;min-height:0;border-radius:3px}
+.strip .sel-btn:hover{transform:none;background:none}
+.strip img{width:100%;aspect-ratio:4/5;display:block;border-radius:3px;background:var(--field);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.strip figure[aria-current=true] img{outline:2px solid var(--ink);outline-offset:3px}
+.strip figcaption{margin-top:8px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip figure[aria-current=true] figcaption{color:var(--ink);font-weight:500}
+.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dl .note{flex:1 1 220px}
 .nav{display:flex;gap:6px}
 @media(pointer:coarse){.nav{display:none}}
-.wb{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr);gap:16px;align-items:start}
-#big{width:100%;aspect-ratio:4/5;display:block;background:var(--card);box-shadow:0 10px 22px -10px rgba(0,0,0,.45)}
-.fields{display:grid;gap:12px}
+
+/* inspector */
+.tabs{display:flex;gap:4px;padding:4px;background:var(--g-alt);border-radius:var(--r-sm);margin-bottom:24px}
+.tabs button{flex:1;min-height:38px;border:0;background:none;font-size:14px;color:var(--mute);border-radius:6px;padding:0 8px}
+.tabs button[aria-selected=true]{background:var(--g-main);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+@media(hover:hover) and (pointer:fine){.tabs button:hover:not([aria-selected=true]){transform:none;background:none;color:var(--ink)}}
+.phead{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.fields{display:grid;gap:14px}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:end}
 .ctl label{flex:1 1 100%}
-.cnt{font-weight:600;font-size:14px;color:var(--mute);justify-self:end;margin-top:-6px}
+.cnt{font-size:13px;color:var(--mute);justify-self:end;margin-top:-8px}
 .cnt.over{color:var(--warn)}
-.help{font-size:14px;color:var(--mute);font-weight:500}
-.refbox{display:grid;gap:8px;border:1px solid var(--line);padding:12px;background:var(--bg)}
+.refbox{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
 .hits{display:grid;gap:8px}
-.hits button{justify-content:flex-start;text-align:left;font-weight:500;padding:10px 12px;line-height:1.3;min-height:0;display:block}
-.hits b{display:block;font-weight:700}
+.hits button{justify-content:flex-start;text-align:left;font-weight:400;padding:10px 12px;line-height:1.35;min-height:0;display:block;font-size:14px;border-color:var(--line)}
+.hits b{display:block;font-weight:500;font-size:15px;margin-bottom:2px}
 .photo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .photo input{position:absolute;width:1px;height:1px;opacity:0}
-.plan{display:grid;gap:8px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.plan button{display:grid;justify-items:start;justify-content:stretch;text-align:left;gap:4px;padding:12px 14px;min-height:0;font-weight:500;line-height:1.3}
-.plan small{font-size:14px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.02em;display:flex;gap:8px;align-items:center}
-.plan small::before{content:"";width:12px;height:12px;flex:none;background:var(--c)}
-.plan b{font-size:18px;font-weight:700}
-.plan span{font-size:15px;color:var(--mute)}
-.brand{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-#voz{min-height:120px}
-#leg{min-height:200px}
-.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;max-width:520px;background:var(--line)}
-.feed img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--card)}
-.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:600px){.ctl label{flex:1 1 150px}}
-@media(min-width:900px){.wb{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:32px}#big{position:sticky;top:16px}.strip figure{flex-basis:210px}.brand{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.strip{scroll-behavior:smooth}}
-@media(prefers-reduced-motion:reduce){.tarja{transition:none}}
+.add{display:flex;gap:8px;align-items:end;border-top:1px solid var(--line);padding-top:16px;margin-top:20px}
+.add label{flex:1}
+#voz{min-height:160px}
+#leg{min-height:340px}
+.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line)}
+.feed img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--field)}
+@media(min-width:1100px){.stage #big{height:100%;max-height:100%;width:auto;max-width:100%;min-height:0}}
+@media(max-width:600px){.mark p{display:none}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,::before{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="tarja band">
-<div class="wrap">
-<h1>Gerador de carrosséis</h1>
-<p id="sub">Bula do treino</p>
-</div>
+<header class="top">
+<div class="mark"><i aria-hidden="true"></i><h1>Carrosséis</h1><p id="sub">Bula do treino</p></div>
+<span class="sp"></span>
+<button id="undo" type="button" class="ic" aria-label="Desfazer" title="Desfazer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button id="redo" type="button" class="ic" aria-label="Refazer" title="Refazer"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
 </header>
 
-<section class="band sec" aria-labelledby="h1s">
-<div class="wrap">
-<h2 id="h1s">1. O que vamos postar?</h2>
-<form id="f">
-<div class="go">
-<label for="tema">Tema do carrossel<input id="tema" autocomplete="off" placeholder="Ex.: 5 erros no agachamento"></label>
-<label for="estilo" class="est">Estilo do post<select id="estilo"></select></label>
-<button class="pri" id="gen" type="submit">Gerar com Claude</button>
-</div>
-<label class="chk" for="usePm"><input type="checkbox" id="usePm" checked>Buscar estudos reais no PubMed para cada slide</label>
-<details><summary>Mais opções de geração</summary>
-<div class="row">
+<main class="app">
+<section class="pane compose" aria-labelledby="h-new">
+<h2 id="h-new" style="margin-bottom:20px">Novo carrossel</h2>
+<form id="f" class="stack">
+<label for="tema">Tema<input id="tema" autocomplete="off" placeholder="Ex.: 5 erros no agachamento"></label>
+<label for="estilo">Estilo<select id="estilo" aria-describedby="esth"></select><span class="help" id="esth">No automático, o Claude estuda o tema e escolhe.</span></label>
+<label class="chk" for="usePm"><input type="checkbox" id="usePm" checked>Citar estudos do PubMed</label>
+<details><summary>Público, tom e número de slides</summary>
+<div class="stack">
 <label for="pub">Para quem<input id="pub" placeholder="Ex.: iniciantes na academia"></label>
+<div class="row">
 <label for="tom">Tom<select id="tom"><option>educativo e direto</option><option>quebrando mitos</option><option>motivacional</option><option>técnico, para quem já treina</option><option>leve e bem-humorado</option></select></label>
-<label for="n">Quantos slides gerar<select id="n"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option></select></label>
+<label for="n">Slides<select id="n"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option></select></label>
+</div>
 </div>
 </details>
+<button class="pri wide" id="gen" type="submit">Gerar carrossel</button>
 <p id="msg" role="status"></p>
-<details id="plan"><summary>Sem ideia de tema? Plano da semana</summary>
-<p class="help" style="margin:4px 0 10px">O Claude sugere 6 temas que passam pelos quatro públicos e por estilos diferentes, para o seu perfil não ficar repetitivo.</p>
-<button type="button" id="planbtn">Sugerir 6 temas</button>
-<div class="plan" id="planlist"></div>
-</details>
 </form>
-</div>
+<hr>
+<section aria-labelledby="h-plan">
+<h3 id="h-plan">Ideias da semana</h3>
+<p class="help" style="margin:4px 0 12px">Seis temas para os quatro públicos, em estilos diferentes. Toque em um para preencher o tema.</p>
+<button type="button" id="planbtn">Sugerir temas</button>
+<div class="plan" id="planlist"></div>
+</section>
 </section>
 
-<section class="band sec" aria-labelledby="h2s">
-<div class="wrap">
-<div class="head">
-<h2 id="h2s">2. Seu carrossel</h2>
-<div class="tools"><label for="est2" class="help">Estilo<select id="est2"></select></label><div class="lines" id="lines" role="group" aria-label="Tarja: público do post"></div></div>
+<section class="stage" aria-label="Carrossel">
+<div class="bar">
+<label for="est2">Estilo deste carrossel<select id="est2"></select></label>
+<div class="lines" id="lines" role="group" aria-label="Público do post (cor da tarja)"></div>
 </div>
+<img id="big" alt="">
 <div class="strip" id="strip" tabindex="0" aria-label="Slides do carrossel. Toque em um slide para editar."></div>
 <div class="dl">
-<button class="pri" id="all" type="button">Baixar todos</button>
-<p class="note" id="dlnote">Baixe em ordem e, no Instagram, selecione todos no formato retrato (4:5).</p>
-<div class="nav"><button class="ic" id="prev" type="button" aria-label="Slide anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="next" type="button" aria-label="Próximo slide"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-</div>
+<button id="all" type="button">Baixar todos</button>
+<p class="note" id="dlnote">No Instagram, selecione as imagens na ordem, no formato 4:5.</p>
+<div class="nav"><button class="ic" id="prev" type="button" aria-label="Rolar slides para a esquerda"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="next" type="button" aria-label="Rolar slides para a direita"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 </section>
 
-<section class="band sec" aria-labelledby="edh">
-<div class="wrap">
-<div class="head">
-<h2 id="edh">3. Editando o slide 1</h2>
-<div class="tools">
-<button id="undo" type="button">Desfazer</button>
-<button id="redo" type="button">Refazer</button>
-<label for="addt" class="help">Novo slide<select id="addt"></select></label>
-<button id="add" type="button">Adicionar</button>
+<section class="pane inspect" aria-label="Edição">
+<div class="tabs" role="tablist" aria-label="Painel">
+<button type="button" role="tab" id="t-slide" aria-controls="p-slide" aria-selected="true">Slide</button>
+<button type="button" role="tab" id="t-leg" aria-controls="p-leg" aria-selected="false">Legenda</button>
+<button type="button" role="tab" id="t-marca" aria-controls="p-marca" aria-selected="false">Marca</button>
+<button type="button" role="tab" id="t-perfil" aria-controls="p-perfil" aria-selected="false">Perfil</button>
 </div>
-</div>
-<p class="note" id="samp" style="margin-bottom:14px">Exemplo pronto para editar, com estudos reais do PubMed.</p>
-<div class="wb">
-<img id="big" alt="">
+<div role="tabpanel" id="p-slide" aria-labelledby="t-slide">
+<div class="phead"><h2 id="edh">Slide 1</h2></div>
+<p class="note" id="samp" style="margin-bottom:16px">Este é um exemplo com estudos reais do PubMed. Edite à vontade.</p>
 <div class="fields" id="fields"></div>
+<div class="add"><label for="addt">Novo slide<select id="addt"></select></label><button id="add" type="button">Adicionar</button></div>
 </div>
-</div>
-</section>
-
-<section class="band sec" aria-labelledby="h4s">
-<div class="wrap">
-<h2 id="h4s" style="margin-bottom:16px">4. Sua marca</h2>
-<div class="brand">
-<div class="fields">
-<label for="nome">Seu nome, como aparece nos posts<input id="nome" autocomplete="off" placeholder="Yuri Tomaz"></label>
-<label for="handle">Seu @ no Instagram<input id="handle" autocomplete="off" placeholder="@yuri.tomazz"></label>
-</div>
-<div class="fields">
-<label for="voz">Seu jeito de escrever: cole 3 a 5 legendas antigas suas<textarea id="voz" placeholder="O Claude passa a escrever slides e legendas no seu tom."></textarea></label>
-</div>
-</div>
-</div>
-</section>
-
-<section class="band" aria-labelledby="h5s">
-<div class="wrap cols">
-<div>
-<div class="head"><h2 id="h5s">5. Legenda</h2><button id="copy" type="button">Copiar legenda</button></div>
+<div role="tabpanel" id="p-leg" aria-labelledby="t-leg" hidden>
+<div class="phead"><h2 id="h5s">Legenda</h2><button id="copy" type="button">Copiar</button></div>
 <textarea id="leg" aria-labelledby="h5s"></textarea>
 </div>
-<div>
-<h2 style="margin-bottom:14px">6. Como fica no seu perfil</h2>
-<div class="feed" id="feed" aria-label="Prévia da grade do perfil"></div>
-<p class="note" id="feednote" style="margin-top:8px"></p>
+<div role="tabpanel" id="p-marca" aria-labelledby="t-marca" hidden>
+<div class="phead"><h2>Marca</h2></div>
+<div class="fields">
+<label for="nome">Nome nos posts<input id="nome" autocomplete="off" placeholder="Yuri Tomaz"></label>
+<label for="handle">@ do Instagram<input id="handle" autocomplete="off" placeholder="@yuri.tomazz"></label>
+<label for="voz">Seu jeito de escrever<textarea id="voz" placeholder="Cole de 3 a 5 legendas antigas suas."></textarea></label>
+<p class="help">O Claude escreve os slides e a legenda no tom dessas legendas.</p>
 </div>
+</div>
+<div role="tabpanel" id="p-perfil" aria-labelledby="t-perfil" hidden>
+<div class="phead"><h2>Como fica no perfil</h2></div>
+<div class="feed" id="feed" aria-label="Prévia da grade do perfil"></div>
+<p class="note" id="feednote" style="margin-top:10px"></p>
 </div>
 </section>
+</main>
 
 <script>
 {
@@ -601,19 +626,19 @@ function feed(){
 
 /* ---------- page ---------- */
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON={left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'};
+const ICON={dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function alt(s,i){return`Slide ${i+1}: ${s.h||TIPOS[s.t]}`}
 function theme(){const L=line();document.documentElement.style.setProperty('--tarja',L.c);$('sub').textContent=`${ST().n}${S.nome?` · ${S.nome}`:''}`;$('est2').value=S.estilo}
 function renderLines(){$('lines').innerHTML=LINES.map(l=>`<button type="button" data-l="${l.id}" aria-pressed="${l.id===line().id}"><i style="--c:${l.c}"></i>${l.n}</button>`).join('');theme()}
 function renderStrip(){
- $('strip').innerHTML=S.slides.map((s,i)=>`<figure data-i="${i}" aria-current="${i===sel}"><button type="button" class="sel-btn" data-sel="${i}" aria-label="Editar ${esc(alt(s,i))}"><img alt="${esc(alt(s,i))}"${urls[i]?` src="${urls[i]}"`:''}></button><figcaption><span>${i+1} · ${TIPOS[s.t]||''}</span><button type="button" data-dl="${i}">Baixar</button></figcaption></figure>`).join('');
- $('all').textContent=`Baixar os ${S.slides.length} slides`;resume=0;
+ $('strip').innerHTML=S.slides.map((s,i)=>`<figure data-i="${i}" aria-current="${i===sel}"><button type="button" class="sel-btn" data-sel="${i}" aria-label="Editar ${esc(alt(s,i))}"><img alt="${esc(alt(s,i))}"${urls[i]?` src="${urls[i]}"`:''}></button><figcaption>${i+1} · ${TIPOS[s.t]||''}</figcaption></figure>`).join('');
+ $('all').textContent=`Baixar ${S.slides.length} slides`;resume=0;
 }
 function markSel(){
  for(const f of $('strip').children)f.setAttribute('aria-current',String(+f.dataset.i===sel));
  $('big').src=urls[sel]||'';$('big').alt=alt(S.slides[sel],sel);
- $('edh').textContent=`3. Editando o slide ${sel+1} de ${S.slides.length}`;
+ $('edh').textContent=`Slide ${sel+1} de ${S.slides.length} · ${TIPOS[S.slides[sel].t]||''}`;
 }
 function cntTxt(f,s){const n=(s[f]||'').length,m=(LIM[s.t]||{})[f]||999;return{c:'cnt'+(n>m?' over':''),t:n>m?`${n}/${m} · longo, o texto vai diminuir`:`${n}/${m}`}}
 function fld(f,s,rows){const lab=LBL[s.t][f];if(!lab)return'';const c=cntTxt(f,s);const tag=rows?`<textarea id="f-${f}" data-f="${f}" rows="${rows}">${esc(s[f])}</textarea>`:`<input id="f-${f}" data-f="${f}" value="${esc(s[f])}">`;return`<label for="f-${f}">${lab}${tag}</label><span class="${c.c}" id="c-${f}">${c.t}</span>`}
@@ -625,6 +650,7 @@ function renderFields(){
 <button class="ic" type="button" data-a="right" aria-label="Mover para a direita"${sel<n-1?'':' disabled'}>${ic('right')}</button>
 <button class="ic" type="button" data-a="dup" aria-label="Duplicar slide">${ic('dup')}</button>
 <button class="ic" type="button" data-a="del" aria-label="Apagar slide"${n>1?'':' disabled'}>${ic('del')}</button>
+<button class="ic" type="button" data-a="dl" aria-label="Baixar este slide" title="Baixar este slide">${ic('dl')}</button>
 </div>`;
  if(s.t==='refs'){h+=fld('h',s)+`<p class="help">Este slide lista sozinho todas as referências dos outros slides.</p>`}
  else{
@@ -640,16 +666,20 @@ function renderFields(){
  $('fields').innerHTML=h;markSel();
 }
 function renderAddT(){const pref=ST().tipos;const ks=[...pref,...Object.keys(TIPOS).filter(k=>k!=='capa'&&!pref.includes(k))];$('addt').innerHTML=ks.map(k=>`<option value="${k}">${TIPOS[k]}</option>`).join('')}
-function renderStyles(){const o=Object.entries(STY).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('estilo').innerHTML=`<option value="auto">Automático: o Claude estuda o tema e escolhe</option>${o}`;$('est2').innerHTML=o}
+function renderStyles(){const o=Object.entries(STY).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('estilo').innerHTML=`<option value="auto">Automático</option>${o}`;$('est2').innerHTML=o}
 function renderForm(){for(const id of['tema','pub','tom','n','handle','nome','voz','leg'])$(id).value=S[id==='leg'?'leg':id]||'';if(!S.n)$('n').value='7';$('estilo').value=S.estiloGen||'auto'}
 function full(){sel=Math.max(0,Math.min(sel,S.slides.length-1));renderLines();renderAddT();renderStrip();renderFields();paintAll();$('samp').hidden=!isSample();save()}
 let rt=0;function later(fn){clearTimeout(rt);rt=setTimeout(()=>{fn();save()},200)}
 
+/* tabs */
+function tab(k){for(const b of document.querySelectorAll('.tabs [role=tab]')){const on=b.id==='t-'+k;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;$(b.getAttribute('aria-controls')).hidden=!on}if(k==='perfil')feed()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)tab(b.id.slice(2))});
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const t=[...document.querySelectorAll('.tabs [role=tab]')],i=t.findIndex(b=>b.getAttribute('aria-selected')==='true'),n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.focus();tab(n.id.slice(2))});
 /* select */
 function select(i,scroll){sel=Math.max(0,Math.min(i,S.slides.length-1));renderFields();if(scroll){const f=$('strip').children[sel];if(f)f.scrollIntoView({block:'nearest',inline:'nearest'})}}
 $('strip').addEventListener('click',e=>{
  const d=e.target.closest('button[data-dl]');if(d){saveOne(+d.dataset.dl);return}
- const b=e.target.closest('button[data-sel]');if(b){select(+b.dataset.sel);if(matchMedia('(max-width:899px)').matches)$('edh').scrollIntoView({block:'start'})}
+ const b=e.target.closest('button[data-sel]');if(b){select(+b.dataset.sel);tab('slide');if(matchMedia('(max-width:1099px)').matches)$('edh').scrollIntoView({block:'start'})}
 });
 $('strip').addEventListener('keydown',e=>{if(e.target.closest('button[data-dl]'))return;if(e.key==='ArrowRight'){e.preventDefault();select(sel+1,true)}if(e.key==='ArrowLeft'){e.preventDefault();select(sel-1,true)}});
 function step(d){const st=$('strip');const w=st.firstElementChild?st.firstElementChild.getBoundingClientRect().width+14:260;st.scrollBy({left:d*w})}
@@ -679,6 +709,7 @@ $('fields').addEventListener('change',async e=>{
 $('fields').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=sel,A=S.slides;
  if(a==='pm'){pubmed(A[i]);return}
+ if(a==='dl'){saveOne(i);return}
  if(a==='hooks'){hooks();return}
  if(a==='hook'){snap();A[i].h=b.dataset.h;renderFields();renderStrip();paintAll();save();return}
  if(a==='pick'){snap();A[i].ref=b.dataset.ref;A[i].reft=b.dataset.title;renderFields();paintEdited(i);save();return}
@@ -714,7 +745,7 @@ $('all').onclick=async()=>{
  if(dlBusy)return;if(!dl){note('Para salvar aqui, toque e segure cada imagem (ou clique com o botão direito) e escolha salvar.');return}
  dlBusy=true;const n=S.slides.length,b=$('all');
  for(let i=resume;i<n;i++){b.textContent=`Baixando ${i+1} de ${n}…`;if(!await saveOne(i)){resume=i;dlBusy=false;b.textContent=`Continuar do slide ${i+1}`;note(`O slide ${i+1} não foi salvo (cancelado ou bloqueado). Toque em continuar para tentar de novo a partir dele.`);return}}
- resume=0;dlBusy=false;b.textContent=`Baixar os ${n} slides`;note(`${n} imagens salvas. No Instagram, selecione todas em ordem no formato retrato (4:5).`);
+ resume=0;dlBusy=false;b.textContent=`Baixar ${n} slides`;note(`${n} imagens salvas. No Instagram, selecione todas em ordem no formato retrato (4:5).`);
 };
 
 /* PubMed */
@@ -862,7 +893,7 @@ $('f').addEventListener('submit',async e=>{
   if(c==='not_granted'){ask=null;msg('Sem permissão para usar o Claude aqui. Você ainda pode editar os slides à mão.',true)}
   else if(c==='rate_limited')msg('Muitos pedidos seguidos. Espere um minuto e tente de novo.',true);
   else msg('O Claude não devolveu slides desta vez. Tente de novo ou reescreva o tema.',true);
- }finally{btn.disabled=false;btn.textContent='Gerar com Claude'}
+ }finally{btn.disabled=false;btn.textContent='Gerar carrossel'}
 });
 async function hooks(){
  const s=S.slides[sel],box=$('hk'),nt=$('hknote'),btn=$('hkbtn');if(!ask||!box)return;
@@ -904,13 +935,13 @@ Responda só com JSON {"plano":[{"tema":"","estilo":"","publico":"","gancho":""}
   renderPlan();save();
   if(!S.plano.length)msg('Não vieram temas desta vez. Tente de novo.',true);
  }catch(err){msg(err&&err.code==='rate_limited'?'Muitos pedidos seguidos. Espere um minuto e tente de novo.':'Não consegui montar o plano agora. Tente de novo.',true)}
- finally{b.disabled=false;b.textContent='Sugerir outros 6 temas'}
+ finally{b.disabled=false;b.textContent='Sugerir outros temas'}
 };
 $('planlist').addEventListener('click',e=>{
  const b=e.target.closest('button[data-p]');if(!b)return;const x=(S.plano||[])[+b.dataset.p];if(!x)return;
  $('tema').value=x.tema;S.tema=x.tema;$('estilo').value=x.estilo;S.estiloGen=x.estilo;
  if(x.publico!==S.linha){snap();S.linha=x.publico;renderLines();paintAll()}
- save();$('tema').focus();msg(`Tema escolhido: ${STY[x.estilo].n}, ${line(x.publico).n}. Toque em "Gerar com Claude".`);
+ save();$('tema').focus();msg(`Tema escolhido: ${STY[x.estilo].n}, ${line(x.publico).n}. Toque em Gerar carrossel.`);
 });
 const refsOf=sl=>new Set(sl.filter(s=>s.ref).map(s=>s.ref)).size;
 
