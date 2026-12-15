@@ -12,7 +12,7 @@ web
 
 ## Product Purpose
 - **GrowthHub** (`index.html`) is the trainer's student-management web app: profiles, IronPlan (training plans), NutriPlan (meal plans) and a schedule. Data stays on the device.
-- **Carousel generator** (`gerador/index.html`, published as a claude.ai artifact) turns a topic into a ready-to-post Instagram carousel (1080×1350 PNG slides plus caption). Claude writes the copy; the trainer edits and downloads.
+- **Posologia, the carousel generator** (`gerador/index.html`, published as a claude.ai artifact; logo in `gerador/marca/`) turns a topic into a ready-to-post Instagram carousel (1080×1350 PNG slides plus caption). Claude writes the copy; the trainer edits and downloads.
 - **Success:** posts that followers recognise as this trainer's at a glance in the feed, that build authority, and that bring in students. They must not read as generic fitness-template content.
 
 ## Positioning

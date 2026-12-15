@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerador de carrosséis</title>
-<meta name="claude:search" content="Ferramenta para criar carrosséis de Instagram de um personal trainer em seis estilos (bula do treino, estudo da semana, laudo, rótulo nutricional, caixinha de perguntas e ficha de treino). Você digita um tema, o Claude escolhe o melhor estilo, escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
+<title>Posologia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 48 48&quot;%3E%3Crect width=&quot;48&quot; height=&quot;48&quot; rx=&quot;10&quot; fill=&quot;%23fbfaf8&quot;/%3E%3Crect x=&quot;19&quot; y=&quot;6&quot; width=&quot;21&quot; height=&quot;19&quot; rx=&quot;3.5&quot; fill=&quot;%231c1b19&quot; opacity=&quot;.3&quot;/%3E%3Crect x=&quot;13&quot; y=&quot;9&quot; width=&quot;23&quot; height=&quot;20&quot; rx=&quot;3.5&quot; fill=&quot;%23fbfaf8&quot; stroke=&quot;%231c1b19&quot; stroke-width=&quot;4&quot;/%3E%3Crect x=&quot;15&quot; y=&quot;20&quot; width=&quot;19&quot; height=&quot;6&quot; fill=&quot;%23b3122e&quot;/%3E%3Crect x=&quot;11&quot; y=&quot;9&quot; width=&quot;7&quot; height=&quot;33&quot; rx=&quot;2&quot; fill=&quot;%231c1b19&quot;/%3E%3C/svg%3E">
+<meta name="claude:search" content="Posologia: ferramenta para criar carrosséis de Instagram de um personal trainer em seis estilos (bula do treino, estudo da semana, laudo, rótulo nutricional, caixinha de perguntas e ficha de treino). Você digita um tema, o Claude escolhe o melhor estilo, escreve os slides e busca estudos reais no PubMed, você edita cada slide (seção, mito e verdade, certo e errado, dado do estudo, ficha de treino), escolhe a tarja do público, coloca sua foto e baixa as imagens 1080x1350 com a legenda pronta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..600&family=Archivo+Narrow:wght@500;600;700&family=Schibsted+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
@@ -29,8 +30,9 @@ h3{font-size:16px}
 /* top bar */
 .top{position:sticky;top:0;z-index:10;height:var(--top);display:flex;align-items:center;gap:16px;padding:0 max(16px,env(safe-area-inset-left));background:var(--g-main);border-bottom:1px solid var(--line)}
 .mark{display:flex;align-items:center;gap:10px;min-width:0}
-.mark i{width:14px;height:14px;background:var(--action);flex:none;transition:background .3s var(--ease)}
-.mark h1{font-size:16px;white-space:nowrap}
+.mark .logo{width:30px;height:30px;flex:none}
+.mark .logo rect{transition:fill .3s var(--ease)}
+.mark h1{font-size:18px;letter-spacing:-.02em;white-space:nowrap}
 .mark p{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .sp{flex:1}
 
@@ -143,7 +145,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 </head>
 <body>
 <header class="top">
-<div class="mark"><i aria-hidden="true"></i><h1>Carrosséis</h1><p id="sub">Bula do treino</p></div>
+<div class="mark"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="20" y="2" width="24" height="22" rx="4" fill="currentColor" opacity=".16"/><rect x="15" y="5" width="24" height="22" rx="4" fill="currentColor" opacity=".34"/><rect x="9" y="8" width="26" height="22" rx="4" fill="var(--g-main)" stroke="currentColor" stroke-width="4"/><rect x="11" y="20" width="22" height="6" fill="var(--action)"/><rect x="7" y="8" width="7" height="38" rx="2" fill="currentColor"/></svg><h1>Posologia</h1><p id="sub">Bula do treino</p></div>
 <span class="sp"></span>
 <button id="undo" type="button" class="ic" aria-label="Desfazer" title="Desfazer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
 <button id="redo" type="button" class="ic" aria-label="Refazer" title="Refazer"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>

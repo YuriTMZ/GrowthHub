@@ -14,6 +14,15 @@ Cada post é a bula de uma intervenção de treino: diz para que serve, como usa
 
 Fonte de verdade do produto: `PRODUCT.md`. Contrato visual: `.impeccable/surfaces/gerador-index-html.md`. Implementação de referência: `gerador/index.html`.
 
+## O app: Posologia
+
+O gerador de carrosséis se chama **Posologia**: a dose certa de conteúdo, com a bula (a evidência) junto. O nome é do app. A marca dos posts continua sendo Yuri Tomaz e @yuri.tomazz.
+
+- **Logo:** um "P" cujo bojo é um slide 4:5 com a tarja do público, com dois slides empilhados atrás, como num carrossel. Os arquivos estão em `gerador/marca/`: `logo.svg` (fundo claro), `logo-escuro.svg` (fundo escuro) e `icone.svg` (ícone da aba e do app).
+- **Cores:** tinta `#1c1b19` e papel `#fbfaf8`. A tarja usa a cor do público, `#b3122e` por padrão.
+- **Nome escrito:** Host Grotesk, peso 500, espaçamento -0.02em.
+- **Cuidados:** a logo nunca aparece dentro dos slides, que levam só o nome e o @ do Yuri. Não use cápsula, comprimido ou cruz de farmácia.
+
 ## Cores
 
 **Base**
