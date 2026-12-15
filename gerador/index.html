@@ -957,7 +957,7 @@ function renderFila(){
  $('filainfo').textContent=F.length?`${ok} de ${F.length} prontos${post?`, ${post} postados`:''}. Toque em um para abrir e revisar.`:'';
  $('fila').innerHTML=F.map(it=>{
   const L=line(it.linha),cur=it.id===S.filaAtual;
-  const st=it.st==='pronto'?`${it.postado?'Postado':cur?'Aberto no editor':'Pronto para revisar'} · ${it.slides.length} slides${it.nref?` · ${it.nref} ${it.nref>1?'estudos':'estudo'}`:''}`:it.st==='gerando'?(it.passo||'Gerando…'):it.st==='erro'?`Não gerou: ${it.erro||'erro'}`:'Na fila';
+  const st=it.st==='pronto'?`${it.postado?'Postado':cur?'Aberto no editor':it.auto?'Da tarefa semanal, para revisar':'Pronto para revisar'} · ${it.slides.length} slides${it.nref?` · ${it.nref} ${it.nref>1?'estudos':'estudo'}`:''}`:it.st==='gerando'?(it.passo||'Gerando…'):it.st==='erro'?`Não gerou: ${it.erro||'erro'}`:'Na fila';
   return`<li class="q${cur?' cur':''}${it.postado?' done':''}" style="--c:${L.c}">
 <button type="button" class="qopen" data-q="${it.id}"${it.st!=='pronto'?' disabled':''} aria-label="Abrir ${esc(it.tema)}">${it.thumb?`<img src="${it.thumb}" alt="">`:'<span class="qph"></span>'}<span class="qtx"><small>${esc(STY[it.estilo]?STY[it.estilo].n:'Automático')} · ${esc(L.n)}</small><b>${esc(it.tema)}</b><span>${esc(st)}</span></span></button>
 <span class="qact">${it.st==='erro'?`<button type="button" data-qa="retry" data-q="${it.id}">Tentar de novo</button>`:''}${it.st==='pronto'?`<label class="chk"><input type="checkbox" data-qa="post" data-q="${it.id}"${it.postado?' checked':''}>Postado</label>`:''}${it.st!=='gerando'?`<button type="button" class="ic" data-qa="del" data-q="${it.id}" aria-label="Tirar da fila">${ic('del')}</button>`:''}</span></li>`}).join('');
@@ -1062,6 +1062,26 @@ const refsOf=sl=>new Set(sl.filter(s=>s.ref).map(s=>s.ref)).size;
 renderStyles();renderForm();full();feed();renderPlan();renderFila();
 const fl=document.fonts?Promise.all(['800 100px "Schibsted Grotesk"','700 40px "Schibsted Grotesk"','500 40px "Archivo Narrow"','600 32px "Archivo Narrow"','700 40px "Archivo Narrow"'].map(f=>document.fonts.load(f))):Promise.resolve();
 fl.then(()=>{exKey='';paintAll();feed()},()=>{});
+/* carrosséis da tarefa semanal: chegam em semana.json, publicado junto com o app */
+async function importSemana(){
+ let d;try{const r=await fetch('semana.json',{cache:'no-store'});if(!r.ok)return;d=await r.json()}catch(e){return}
+ const its=d&&Array.isArray(d.itens)?d.itens:[];if(!its.length)return;
+ S.fila=S.fila||[];S.importados=S.importados||[];let n=0;
+ for(const x of its){
+  const id=String(x&&x.id||'');if(!id||S.importados.includes(id)||!x.tema||!STY[x.estilo]||!Array.isArray(x.slides)||!x.slides.length)continue;
+  const ok=['capa','cta','refs',...STY[x.estilo].tipos];
+  const sl=x.slides.filter(z=>z&&ok.includes(z.t)).map(z=>{const o={t:z.t};for(const k of['k','h','b','d','ref','reft'])if(z[k])o[k]=clip(z[k],k==='d'?500:k==='ref'||k==='reft'?300:320);return o});
+  if(!sl.length)continue;
+  const it={id:'w'+id,tema:clip(x.tema,140),estilo:x.estilo,linha:LINES.some(l=>l.id===x.linha)?x.linha:'hip',st:'pronto',slides:sl,leg:clip(x.legenda,2400),nref:refsOf(sl),auto:1,semana:clip(d.semana,20)};
+  try{it.thumb=thumbOf(it)}catch(e){}
+  S.fila.push(it);S.importados.push(id);n++;
+ }
+ S.importados=S.importados.slice(-200);
+ if(n){save();renderFila();feed();msg(`Chegaram ${n} ${n>1?'carrosséis':'carrossel'} da tarefa semanal. Eles estão na Fila da semana para você revisar.`,false,true)}
+}
+fl.then(importSemana,importSemana);
+/* usado por gerador/semana/semana.js (tarefa semanal) para ler as regras e desenhar os slides */
+window.posologia={STY,TDESC,ESCRITA,LIM,LINES,TIPOS,draw,get S(){return S}};
 const U=window.claude&&window.claude.use;
 if(U){
  U('sample').then(s=>{ask=s;if(s)renderFields();else msg('Gerar com Claude não está disponível aqui; edite os slides à mão.')}).catch(()=>{});
