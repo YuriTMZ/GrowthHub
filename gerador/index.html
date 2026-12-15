@@ -84,6 +84,12 @@ details .row{margin-top:6px}
 .hits b{display:block;font-weight:700}
 .photo{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .photo input{position:absolute;width:1px;height:1px;opacity:0}
+.plan{display:grid;gap:8px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.plan button{display:grid;justify-items:start;justify-content:stretch;text-align:left;gap:4px;padding:12px 14px;min-height:0;font-weight:500;line-height:1.3}
+.plan small{font-size:14px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.02em;display:flex;gap:8px;align-items:center}
+.plan small::before{content:"";width:12px;height:12px;flex:none;background:var(--c)}
+.plan b{font-size:18px;font-weight:700}
+.plan span{font-size:15px;color:var(--mute)}
 .brand{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 #voz{min-height:120px}
 #leg{min-height:200px}
@@ -122,6 +128,11 @@ details .row{margin-top:6px}
 </div>
 </details>
 <p id="msg" role="status"></p>
+<details id="plan"><summary>Sem ideia de tema? Plano da semana</summary>
+<p class="help" style="margin:4px 0 10px">O Claude sugere 6 temas que passam pelos quatro públicos e por estilos diferentes, para o seu perfil não ficar repetitivo.</p>
+<button type="button" id="planbtn">Sugerir 6 temas</button>
+<div class="plan" id="planlist"></div>
+</details>
 </form>
 </div>
 </section>
@@ -619,6 +630,7 @@ function renderFields(){
  else{
   h+=fld('k',s)+fld('h',s,2)+(LBL[s.t].d?`<label for="f-d">${LBL[s.t].d}<textarea id="f-d" data-f="d" rows="5">${esc(s.d)}</textarea></label>`:'')+fld('b',s,s.t==='certo'?2:4);
   if(s.t==='capa')h+=`<div class="photo"><label class="btn" for="f-img">${s.img?'Trocar foto':'Pôr uma foto sua'}</label><input type="file" id="f-img" accept="image/*">${s.img?'<button type="button" data-a="noimg">Tirar foto</button>':''}<span class="help">Fica em preto e branco com a cor da tarja.</span></div>`;
+  if(s.t==='capa')h+=`<div class="refbox"><div class="row"><button type="button" data-a="hooks" id="hkbtn"${ask?'':' disabled'}>Sugerir títulos para a capa</button></div><p class="help" id="hknote">${ask?'O Claude escreve 3 títulos diferentes para parar o scroll. Toque em um para usar.':'Sugerir títulos só funciona dentro do claude.ai.'}</p><div class="hits" id="hk"></div></div>`;
   if(s.t!=='capa'&&s.t!=='cta'){
    h+=`<div class="refbox"><label for="f-ref">Referência do estudo<textarea id="f-ref" data-f="ref" rows="2" placeholder="Sobrenome XX et al. Revista, ano. doi:...">${esc(s.ref)}</textarea></label>
 <div class="row"><button type="button" data-a="pm" id="pmbtn"${pm?'':' disabled'}>Buscar no PubMed</button>${s.ref?'<button type="button" data-a="noref">Tirar referência</button>':''}</div>
@@ -667,6 +679,8 @@ $('fields').addEventListener('change',async e=>{
 $('fields').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,i=sel,A=S.slides;
  if(a==='pm'){pubmed(A[i]);return}
+ if(a==='hooks'){hooks();return}
+ if(a==='hook'){snap();A[i].h=b.dataset.h;renderFields();renderStrip();paintAll();save();return}
  if(a==='pick'){snap();A[i].ref=b.dataset.ref;A[i].reft=b.dataset.title;renderFields();paintEdited(i);save();return}
  snap();
  if(a==='noimg')delete A[i].img;
@@ -735,6 +749,13 @@ async function pubmed(s){
 function msg(t,err,undo){const m=$('msg');m.textContent=t;m.className=err?'err':'';if(undo){const b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=()=>{restore(hist,fut);msg('Carrossel anterior de volta.')};m.append(b)}}
 const clip=(v,m)=>String(v??'').replace(/\s+\n/g,'\n').trim().slice(0,m);
 function coverThumb(){const cv=document.createElement('canvas');draw(cv,S.slides[0],0,S.slides.length);const t=document.createElement('canvas');t.width=270;t.height=338;t.getContext('2d').drawImage(cv,0,0,270,338);return t.toDataURL('image/jpeg',.8)}
+const ESCRITA=`Regras de escrita:
+- A capa é a miniatura do feed: precisa fazer a pessoa parar sozinha, com uma promessa específica e cumprível (um número exato de pontos, uma dúvida concreta, um erro comum), nunca clickbait.
+- Um assunto por slide, e cada slide dá um motivo para arrastar para o próximo.
+- O slide final pede uma ação concreta: salvar, mandar para alguém ou comentar.
+- Seja fiel à ciência do exercício e da nutrição: sem promessas exageradas, sem prazos milagrosos, sem números, depoimentos ou resultados inventados.
+- Sem cara de texto de IA: não escreva "não é X, é Y", "sem X, sem Y, sem Z", perguntas que você mesmo responde ("O resultado? ..."), "Concorda?", "Leia de novo", frases de efeito vazias, travessão (—) nem emojis.
+- Na legenda, escreva parágrafos normais (não uma frase por linha) e termine com uma pergunta que você quer mesmo que respondam.`;
 const TDESC={
  item:'"item": k = a pergunta da seção ("Para que serve?", "Quanto fazer?"), até 40; h = resposta curta até 60; b = explicação até 200.',
  mito:'"mito": k = pergunta; h = o mito como as pessoas falam, até 70; b = o que a evidência mostra, até 180.',
@@ -768,7 +789,7 @@ ${st.tipos.map(t=>'- '+TDESC[t]).join('\n')}
 - "cta" (só o último): k = pergunta final; h = chamada até 45; b = até 120.
 Não use outros tipos.
 ${study?`Escolha entre os estudos abaixo o que melhor responde ao tema e informe o índice em "estudo". Use SOMENTE o que está no RESUMO dele: não invente números, participantes nem resultados que não estejam no resumo; se o resumo não traz um dado, não o mencione.\n\n${study.map((a,j)=>`[${j}] ${a.title} (${a.types}) ${a.ref}\nRESUMO: ${a.abs}`).join('\n\n')}`:'Para cada slide que faz uma afirmação científica, inclua "q": uma busca curta para o PubMed, em inglês, de 2 a 4 termos-chave.'}
-Seja fiel à ciência do exercício e da nutrição, sem promessas exageradas, sem números inventados e sem emojis.
+${ESCRITA}
 Escreva também a legenda: 3 a 5 parágrafos curtos terminando com uma pergunta para os seguidores, e de 4 a 6 hashtags.
 Responda apenas com JSON: {${study?'"estudo":0,':''}"slides":[{"t":"capa","k":"","h":"","b":"","d":""${study?'':',"q":""'}}],"legenda":"","hashtags":["#exemplo"]}`;
 }
@@ -830,7 +851,7 @@ $('f').addEventListener('submit',async e=>{
   if(nref){const ci=sl.findIndex(s=>s.t==='cta');sl.splice(ci>=0?ci+1:sl.length,0,{t:'refs',h:'Referências'})}
   snap();
   try{if(!isSample()){S.covers=[coverThumb(),...(S.covers||[])].slice(0,8)}}catch(err){}
-  S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;S.estilo=est;S.linha=lin;
+  S.temas=[tema,...(S.temas||[]).filter(t=>t!==tema)].slice(0,30);S.tema=tema;S.pub=$('pub').value;S.tom=tom;S.n=String(n);S.slides=sl;S.estilo=est;S.linha=lin;
   const tags=Array.isArray(r.hashtags)?r.hashtags.map(h=>clip(h,40)).filter(Boolean).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' '):'';
   S.leg=clip(r.legenda,2200)+(tags?'\n\n'+tags:'');
   $('leg').value=S.leg;sel=0;full();
@@ -843,15 +864,63 @@ $('f').addEventListener('submit',async e=>{
   else msg('O Claude não devolveu slides desta vez. Tente de novo ou reescreva o tema.',true);
  }finally{btn.disabled=false;btn.textContent='Gerar com Claude'}
 });
+async function hooks(){
+ const s=S.slides[sel],box=$('hk'),nt=$('hknote'),btn=$('hkbtn');if(!ask||!box)return;
+ btn.disabled=true;nt.textContent='Escrevendo títulos…';box.innerHTML='';
+ const resumo=S.slides.slice(1).filter(x=>x.t!=='refs').map(x=>[x.k,x.h].filter(Boolean).join(': ')).join(' | ').slice(0,1500);
+ try{
+  const r=await ask.json(`Você escreve a capa de um carrossel de Instagram no estilo "${ST().n}" para o personal trainer ${S.nome||''}, que trabalha com treino baseado em evidência e com treino e nutrição juntos. Público: ${line().n}.
+Título atual: "${s.h||''}"
+O que o carrossel entrega: ${resumo}
+Escreva 3 títulos para a capa, em português do Brasil, até 48 caracteres cada, cada um com uma abordagem diferente: um de curiosidade, um de valor (número exato do que o carrossel entrega) e um contrário a uma crença comum. Prometa só o que os slides cumprem.
+${ESCRITA}
+Responda só com JSON {"t":[{"h":"","tipo":"curiosidade|valor|contrário"}]}`,{modelTier:'default'});
+  const t=(r&&Array.isArray(r.t)?r.t:[]).map(x=>({h:clip(x&&x.h,70),tipo:clip(x&&x.tipo,20)})).filter(x=>x.h).slice(0,3);
+  if(!t.length){nt.textContent='Não vieram títulos desta vez. Tente de novo.';return}
+  nt.textContent='Toque em um título para usar (dá para desfazer):';
+  box.innerHTML=t.map(x=>`<button type="button" data-a="hook" data-h="${esc(x.h)}"><b>${esc(x.h)}</b>${esc(x.tipo.charAt(0).toUpperCase()+x.tipo.slice(1))}</button>`).join('');
+ }catch(err){nt.textContent=err&&err.code==='rate_limited'?'Muitos pedidos seguidos. Espere um minuto.':'Não consegui sugerir títulos agora. Tente de novo.'}
+ finally{btn.disabled=false}
+}
+function renderPlan(){
+ const P=S.plano||[];
+ $('planlist').innerHTML=P.map((x,i)=>`<button type="button" data-p="${i}" style="--c:${line(x.publico).c}"><small>${esc(STY[x.estilo]?STY[x.estilo].n:'')} · ${esc(line(x.publico).n)}</small><b>${esc(x.tema)}</b>${x.gancho?`<span>${esc(x.gancho)}</span>`:''}</button>`).join('');
+}
+$('planbtn').onclick=async()=>{
+ const b=$('planbtn');if(!ask){msg('Sugerir temas só funciona dentro do claude.ai.',true);return}
+ b.disabled=true;b.textContent='Pensando nos temas…';
+ const feitos=[...new Set([S.tema,...(S.temas||[])].filter(Boolean))].slice(0,20).join('; ');
+ const est=Object.entries(STY).map(([k,v])=>`- ${k}: ${v.quando}`).join('\n');
+ try{
+  const r=await ask.json(`Você é o estrategista de conteúdo do personal trainer ${S.nome||''} (Instagram ${S.handle||''}), que trabalha com treino baseado em evidência e com treino e nutrição juntos, presencial e online, no Brasil.
+Monte o plano de carrosséis da semana: 6 temas, passando pelos quatro públicos (hip = hipertrofia e estética, emag = emagrecimento e saúde, dor = dor e reabilitação, perf = performance e esporte) e usando pelo menos 4 estilos diferentes.
+Estilos:
+${est}
+Priorize dúvidas reais que alunos levam ao personal e erros comuns na academia e na alimentação. Cada tema precisa ter resposta na literatura científica. Nada de promessas exageradas.
+${feitos?`Não repita estes temas já feitos: ${feitos}`:''}
+Para cada tema, dê o estilo, o público e um gancho de capa até 48 caracteres, sem cara de texto de IA (nada de "não é X, é Y", travessão ou emoji).
+Responda só com JSON {"plano":[{"tema":"","estilo":"","publico":"","gancho":""}]}`,{modelTier:'default'});
+  S.plano=(r&&Array.isArray(r.plano)?r.plano:[]).map(x=>({tema:clip(x&&x.tema,90),estilo:STY[x&&x.estilo]?x.estilo:'bula',publico:LINES.some(l=>l.id===(x&&x.publico))?x.publico:'hip',gancho:clip(x&&x.gancho,70)})).filter(x=>x.tema).slice(0,6);
+  renderPlan();save();
+  if(!S.plano.length)msg('Não vieram temas desta vez. Tente de novo.',true);
+ }catch(err){msg(err&&err.code==='rate_limited'?'Muitos pedidos seguidos. Espere um minuto e tente de novo.':'Não consegui montar o plano agora. Tente de novo.',true)}
+ finally{b.disabled=false;b.textContent='Sugerir outros 6 temas'}
+};
+$('planlist').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-p]');if(!b)return;const x=(S.plano||[])[+b.dataset.p];if(!x)return;
+ $('tema').value=x.tema;S.tema=x.tema;$('estilo').value=x.estilo;S.estiloGen=x.estilo;
+ if(x.publico!==S.linha){snap();S.linha=x.publico;renderLines();paintAll()}
+ save();$('tema').focus();msg(`Tema escolhido: ${STY[x.estilo].n}, ${line(x.publico).n}. Toque em "Gerar com Claude".`);
+});
 const refsOf=sl=>new Set(sl.filter(s=>s.ref).map(s=>s.ref)).size;
 
 /* boot */
-renderStyles();renderForm();full();feed();
+renderStyles();renderForm();full();feed();renderPlan();
 const fl=document.fonts?Promise.all(['800 100px "Schibsted Grotesk"','700 40px "Schibsted Grotesk"','500 40px "Archivo Narrow"','600 32px "Archivo Narrow"','700 40px "Archivo Narrow"'].map(f=>document.fonts.load(f))):Promise.resolve();
 fl.then(()=>{exKey='';paintAll();feed()},()=>{});
 const U=window.claude&&window.claude.use;
 if(U){
- U('sample').then(s=>{ask=s;if(!s)msg('Gerar com Claude não está disponível aqui; edite os slides à mão.')}).catch(()=>{});
+ U('sample').then(s=>{ask=s;if(s)renderFields();else msg('Gerar com Claude não está disponível aqui; edite os slides à mão.')}).catch(()=>{});
  U('downloads').then(d=>{dl=d}).catch(()=>{});
  U('mcp').then(m=>{pm=m;if(m)renderFields();else{$('usePm').checked=false;$('usePm').disabled=true}}).catch(()=>{});
 }else{$('usePm').disabled=true}

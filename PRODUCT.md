@@ -24,11 +24,11 @@ These two are the claims content can lean on. The carousel generator should make
 ## Operating Context
 - Instagram feed and carousel (4:5 portrait), seen in a 3-column profile grid and full-screen when swiped.
 - The trainer works from an iPhone; tools run as claude.ai artifacts or as a PWA (GrowthHub at yuritmz.github.io/GrowthHub).
-- Claude (via the artifact `sample` capability) writes slide copy. PubMed is available to Claude in chat sessions, but not inside the artifact page.
+- Claude (via the artifact `sample` capability) writes slide copy, and the page searches PubMed through the viewer's connector (artifact `mcp` capability).
 
 ## Capabilities and Constraints
-- Carousel generator: single HTML file, canvas-rendered slides, localStorage persistence, Claude generation and downloads work only inside claude.ai.
-- **Undecided:**
+- Carousel generator: single HTML file, canvas-rendered slides, six post styles (bula, estudo da semana, laudo, rótulo nutricional, caixinha de perguntas, ficha de treino) picked per topic, localStorage persistence, Claude generation and downloads work only inside claude.ai.
+- **Identity:**
   - The brand's display name is "Yuri Tomaz" (the trainer's personal name). It is the default and stays user-editable.
   - The Instagram @ is `@yuri.tomazz` (fixed). It is the default and stays user-editable.
 - No logo exists yet.
